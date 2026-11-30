@@ -359,8 +359,11 @@
     mount(d); if (!a.voice) siren(true);
   }
   function receive(a) {
-    const u = window.mrUser && window.mrUser();
-    if (!a || !u || a.user_id === u.id) return;
+    // test-115 : une alerte arrivée par la sirène (a.voice) est déjà sur ce téléphone : on l'affiche même sans session
+    // (connexion expirée, écran de connexion, démarrage lent pendant le rafraîchissement). Avant, elle était jetée :
+    // sirène et voix, mais pas d'écran rouge ni de « Voir sa position ». Les alertes lues sur le serveur demandent toujours un compte.
+    const u = (window.mrUser && window.mrUser()) || (window.mrStoredUser && window.mrStoredUser()) || null;
+    if (!a || (!u && !a.voice) || (u && a.user_id === u.id)) return;
     if (Date.now() - new Date(a.created_at).getTime() > 6 * 3600e3) return;
     const k = keyOf(a);
     if (seen().includes(k) || sosQ.some(x => keyOf(x) === k)) return;

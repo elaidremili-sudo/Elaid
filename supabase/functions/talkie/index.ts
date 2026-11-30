@@ -6,6 +6,8 @@
 //      en appelant la règle SQL public.mr_talkie_can (la même que pour les messages vocaux) ;
 //   3) fait les appels à Cloudflare Realtime (SFU) avec les secrets, et renvoie à l'app ce dont elle a besoin.
 // Elle sert aussi à effacer PHYSIQUEMENT les messages vocaux de plus de 24 h (action « purge », sans Cloudflare).
+// ⚠️ test-115 : à déployer SANS vérification JWT (`supabase functions deploy talkie --no-verify-jwt`, ou « Enforce JWT » décoché) :
+//    la tâche pg_cron « talkie-purge » appelle la purge sans compte. Sinon 401 silencieux et la promesse des 24 h n'est plus tenue.
 //
 // Secrets Supabase (Edge Functions > Secrets) :
 //   CF_REALTIME_APP_ID      identifiant de l'application Cloudflare Realtime (SFU)        – obligatoire pour le direct
@@ -125,24 +127,28 @@ async function addMinutes(admin: any, me: string): Promise<{ month_minutes: numb
 const quotaStop = () => json({ ok: false, why: "quota", stop: true });
 
 let lastPurge = 0;
-// Efface physiquement les messages de plus de 24 h : fichiers (API Storage), puis lignes. Sans Cloudflare.
+// Efface physiquement les messages vocaux de plus de 24 h : fichiers (API Storage, orphelins compris), puis lignes.
+// test-115 : la liste vient de storage.objects (fonction mr_talkie_expired_files), plus des lignes de talkie_messages :
+// un fichier sans ligne (envoi interrompu) était gardé pour toujours. Sans Cloudflare.
 // deno-lint-ignore no-explicit-any
 async function purge(admin: any) {
   if (Date.now() - lastPurge < 5 * 60 * 1000) return { removed: 0, skipped: true };
   lastPurge = Date.now();
-  const { data: rows } = await admin.from("talkie_messages").select("id,path")
-    .lt("expires_at", new Date().toISOString()).limit(300);
-  const list = (rows || []) as { id: string; path: string }[];
+  const { data: files, error: le } = await admin.rpc("mr_talkie_expired_files", { p_limit: 500 });
+  if (le) { console.error("talkie purge liste", le.message); return { removed: 0, error: true }; }
+  const names = ((files || []) as { name: string }[]).map((x) => x.name);
   let removed = 0;
-  if (list.length) {
-    const { error } = await admin.storage.from(BUCKET).remove(list.map((x) => x.path));
-    if (error) { console.error("talkie purge storage", error.message); return { removed: 0, error: true }; }
-    await admin.from("talkie_messages").delete().in("id", list.map((x) => x.id));
-    removed = list.length;
+  for (let i = 0; i < names.length; i += 100) {
+    const part = names.slice(i, i + 100);
+    const { error } = await admin.storage.from(BUCKET).remove(part);
+    if (error) { console.error("talkie purge storage", error.message); return { removed, error: true }; }
+    removed += part.length;
   }
+  const { error: de } = await admin.from("talkie_messages").delete().lt("expires_at", new Date().toISOString());
+  if (de) console.error("talkie purge lignes", de.message);
   // sessions Cloudflare anciennes (le registre ne sert qu'à vérifier les droits de lecture)
   await admin.from("talkie_live").delete().lt("created_at", new Date(Date.now() - 12 * 3600 * 1000).toISOString());
-  return { removed };
+  return { removed, more: names.length === 500 };
 }
 
 Deno.serve(async (req) => {
@@ -160,16 +166,15 @@ Deno.serve(async (req) => {
     try { b = raw ? JSON.parse(raw) : {}; } catch { return json({ ok: false, why: "json" }, 400); }
     const action = String(b.action || "");
 
-    // Tâche planifiée (pg_cron) : appelée avec la clé de service ; n'efface que ce qui a plus de 24 h
-    if (action === "purge" && jwt && jwt === service) return json({ ok: true, ...(await purge(admin)) });
+    // test-115 : purge ouverte sans compte (tâche planifiée pg_cron + pg_net, toutes les 15 min). Sans risque : elle
+    // n'efface que ce qui a dépassé les 24 h promises, au plus 1 fois / 5 min par instance. Fonction déployée sans
+    // vérification JWT par la passerelle ; toutes les autres actions vérifient le compte ci-dessous (getUser → 401).
+    if (action === "purge") return json({ ok: true, ...(await purge(admin)) });
 
     // 1) Qui est-ce ?
     const { data: ud, error: ue } = await admin.auth.getUser(jwt);
     if (ue || !ud?.user) return json({ ok: false, why: "nouser" }, 401);
     const me = ud.user.id;
-
-    // Purge lancée par un téléphone connecté : même effet, limité à 1 fois / 5 min par instance
-    if (action === "purge") return json({ ok: true, ...(await purge(admin)) });
 
     const configured = !!(Deno.env.get("CF_REALTIME_APP_ID") && Deno.env.get("CF_REALTIME_APP_SECRET"));
 

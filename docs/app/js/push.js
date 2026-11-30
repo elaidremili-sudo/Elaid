@@ -161,11 +161,24 @@
   });
   window.mrPushStatus = function (r) {
     if (r && r.ok) {
+      // test-115 : panne du serveur APRÈS l'envoi (sos-push) : des sirènes sont parties, mais sans les chiffres
+      if (r.recipients == null) return '🔔 ' + W('Alerte sonore envoyée (nombre de téléphones inconnu).', 'أُرسل التنبيه الصوتي (عدد الهواتف غير معروف).', 'Siren alert sent (number of phones unknown).');
       if (!r.recipients) return '<span style="color:#ff6b6b">' + W('🔕 <b>Personne n’a reçu la sirène</b> : aucun ange gardien relié et aucun membre dans tes groupes. Sur le téléphone de ton proche : Route → 🆘 Mes urgences → « Veiller sur un motard » → entre ton code.', '🔕 <b>لم يتلقَّ أحد الصفارة</b>: لا يوجد ملاك حارس مرتبط ولا أعضاء في مجموعاتك. في هاتف قريبك: الطريق ← 🆘 طوارئي ← «حراسة دراج» ← أدخل رمزك.', '🔕 <b>Nobody got the siren</b>: no guardian angel linked and nobody in your groups. On your close one’s phone: Route → 🆘 My emergencies → “Watch over a rider” → enter your code.') + '</span>';
-      if (!r.sent && r.errors && r.errors.length) return '<span style="color:#ff6b6b">' + W(`🔕 Google a refusé l'envoi de la sirène. Ferme puis rouvre MotoRoute sur les deux téléphones et réessaie.`, `🔕 رفضت غوغل إرسال الصفارة. أغلق MotoRoute وافتحه على الهاتفين ثم أعد المحاولة.`, `🔕 Google refused to send the siren. Close and reopen MotoRoute on both phones and try again.`) + `<br><small>${ESC(r.errors[0])}</small></span>`;
+      // test-115 : un jeton par compte → recipients = sans jeton + jetons morts + échecs Firebase + envoyés
+      const hasW = typeof r.withApp === 'number', dead = r.dead || 0;
+      const noApp = hasW ? Math.max(0, r.recipients - r.withApp) + dead : 0;
+      const failed = hasW ? Math.max(0, r.withApp - dead - (r.sent || 0)) : 0;
+      if (!r.sent && (hasW ? failed > 0 : r.errors && r.errors.length)) return '<span style="color:#ff6b6b">' + W(`🔕 Google a refusé l'envoi de la sirène. Ferme puis rouvre MotoRoute sur les deux téléphones et réessaie.`, `🔕 رفضت غوغل إرسال الصفارة. أغلق MotoRoute وافتحه على الهاتفين ثم أعد المحاولة.`, `🔕 Google refused to send the siren. Close and reopen MotoRoute on both phones and try again.`) + `<br><small>${ESC(r.errors[0])}</small></span>`;
       if (!r.sent) return '<span style="color:#ff6b6b">' + W(`🔕 ${r.recipients} personne(s) à prévenir, mais leur téléphone n’est pas enregistré pour les alertes. Sur leur téléphone : ouvrir MotoRoute (connecté), accepter les notifications, attendre 10 secondes, puis réessaie.`, `🔕 ${r.recipients} شخص للتنبيه لكن لا أحد لديه التطبيق المحدث: لم ترن الصفارة.`, `🔕 ${r.recipients} to alert, but none has an up-to-date signed-in MotoRoute Android: the siren rang nowhere.`) + '</span>';
-      return '🔔 ' + W(`Alerte sonore envoyée à ${r.sent} téléphone${r.sent > 1 ? 's' : ''}`, `أُرسل تنبيه صوتي إلى ${r.sent} هاتف`, `Siren alert sent to ${r.sent} phone${r.sent > 1 ? 's' : ''}`) +
-        (r.recipients > r.sent ? W(` (${r.recipients - r.sent} sans l'app Android à jour)`, ` (${r.recipients - r.sent} بدون التطبيق)`, ` (${r.recipients - r.sent} without the Android app)`) : '');
+      // test-115 : avant, tout manque était étiqueté « sans l'app Android à jour », même un envoi échoué chez Firebase
+      const bits = [];
+      if (!hasW) { const n = r.recipients - (r.sent || 0); if (n > 0) bits.push(W(`${n} non atteint${n > 1 ? 's' : ''}`, `${n} لم يُبلَّغ`, `${n} not reached`)); }
+      else {
+        if (noApp) bits.push(W(`${noApp} sans l'app Android à jour`, `${noApp} بدون تطبيق أندرويد محدّث`, `${noApp} without an up-to-date Android app`));
+        if (failed) bits.push(W(`${failed} envoi${failed > 1 ? 's' : ''} échoué${failed > 1 ? 's' : ''} chez Google`, `${failed} إرسال فشل لدى غوغل`, `${failed} send${failed > 1 ? 's' : ''} failed at Google`));
+      }
+      if ((r.partial || []).some(p => !/^fcm:/.test(p))) bits.push(W('liste des destinataires peut-être incomplète, panne du serveur', 'قائمة المستلمين قد تكون ناقصة، عطل في الخادم', 'recipient list may be incomplete, server fault'));
+      return '🔔 ' + W(`Alerte sonore envoyée à ${r.sent} téléphone${r.sent > 1 ? 's' : ''}`, `أُرسل تنبيه صوتي إلى ${r.sent} هاتف`, `Siren alert sent to ${r.sent} phone${r.sent > 1 ? 's' : ''}`) + (bits.length ? ' (' + bits.join(' · ') + ')' : '');
     }
     const w = r && r.why;
     if (w === 'nofcm') return '⚠️ ' + W('Alertes sonores pas encore activées sur le serveur.', 'التنبيهات الصوتية غير مفعلة بعد.', 'Siren alerts not enabled on the server yet.');

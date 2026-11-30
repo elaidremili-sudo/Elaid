@@ -1083,7 +1083,7 @@ if(x.hasAttribute('data-dl')){
 if(x.hasAttribute('data-x')){if(gate&&!user){quitApp();return}d.close();return}
 if(x.hasAttribute('data-sw')){mode=mode=='in'?'up':'in';msg='';draw();return}
 if(!sb){msg=t('off');draw();return}
-if(x.hasAttribute('data-o')){const st0=storedSess();let srvOk=false;if(!netDown()&&!(st0&&stExpired(st0))){try{const so=await Promise.race([sb.auth.signOut(),new Promise(r=>setTimeout(()=>r({error:'lent'}),6000))]);srvOk=!(so&&so.error)}catch(e){}}[SKEY,SKEY+'-code-verifier',SKEY+'-user'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});try{window.MrOffline&&MrOffline.clear()}catch(e){}user=null;mark();d.close();try{window.mrSync&&window.mrSync()}catch(e){}if(!srvOk)alert(lang=='ar'?'تم تسجيل الخروج من هذا الهاتف. بدون شبكة تعذّر إغلاق الجلسة على الخادم: ستنتهي من تلقاء نفسها.':lang=='en'?'Logged out on this phone. Without a connection the server session could not be closed: it will expire by itself.':'Déconnecté sur ce téléphone. Sans réseau, la session n’a pas pu être fermée sur le serveur : elle expirera d’elle-même.');return}
+if(x.hasAttribute('data-o')){const st0=storedSess();let srvOk=false;if(!netDown()&&!(st0&&stExpired(st0))){try{const so=await Promise.race([sb.auth.signOut({scope:'local'})/* test-115 : ne déconnecte que CE téléphone (avant : tous les téléphones du compte, qui ne voyaient plus les alertes) */,new Promise(r=>setTimeout(()=>r({error:'lent'}),6000))]);srvOk=!(so&&so.error)}catch(e){}}[SKEY,SKEY+'-code-verifier',SKEY+'-user'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});try{window.MrOffline&&MrOffline.clear()}catch(e){}user=null;mark();d.close();try{window.mrSync&&window.mrSync()}catch(e){}if(!srvOk)alert(lang=='ar'?'تم تسجيل الخروج من هذا الهاتف. بدون شبكة تعذّر إغلاق الجلسة على الخادم: ستنتهي من تلقاء نفسها.':lang=='en'?'Logged out on this phone. Without a connection the server session could not be closed: it will expire by itself.':'Déconnecté sur ce téléphone. Sans réseau, la session n’a pas pu être fermée sur le serveur : elle expirera d’elle-même.');return}
 const em=d.querySelector('#a_e').value.trim(),pw=d.querySelector('#a_p').value,n=mode=='up'?d.querySelector('#a_n').value.trim():'x';
 if(!em||!pw||!n){msg=t('need');draw();return}
 if(mode=='up'&&!(d.querySelector('#a_c')||{}).checked){msg=t('cgn');draw();return}
@@ -1761,15 +1761,27 @@ const sb=()=>window.mrSb||null,usr=()=>{try{return window.mrUser&&window.mrUser(
 window.mrCmpBtn=function(r,big){if(!r)return '';return big?`<button class="g" data-cmp="${r.id}">${t().cmp}</button>`:` <button class="g" data-cmp="${r.id}" style="padding:4px 10px;font-size:13px;margin-inline-start:6px">${t().cmp}</button>`};
 /* Envoi des trajets (chiffres + départ/arrivée) quand le partage est activé */
 let upBusy=false;
-async function up(){const c=sb(),u=usr();if(!c||!u||!S.rideShare||upBusy)return;upBusy=true;
+/* test-115 : décocher « Partager mes trajets » EFFACE du serveur les trajets envoyés (avant : seulement masqués, les points
+   de départ et d'arrivée restaient jusqu'à la suppression du compte). Si l'effacement échoue (réseau), il est repris plus tard. */
+async function delAll(old){const c=sb(),u=usr();if(!c||!u)return false;
+ let q=c.from('trajets').delete().eq('user_id',u.id);if(old)q=q.eq('shared',false);/* old : nettoyage après mise à jour, seulement ce qu'une ancienne version avait décoché */
+ const {error}=await q;
+ if(error){console.error('trajets effacement',error);return false}
+ if(!old)(S.rides||[]).forEach(r=>{delete r.up});S.rideShareDel=0;save();return true}
+async function up(){const c=sb(),u=usr();if(!c||!u||upBusy)return;
+ if(!S.rideShare){const d=S.rideShareDel;if(d){
+   if(d.u&&d.u!==u.id){S.rideShareDel=0;save();return}/* effacement demandé par un autre compte : on n'efface pas celui-ci */
+   upBusy=true;try{await delAll(!!d.old)}catch(e){console.error('trajets effacement',e)}finally{upBusy=false}}return}
+ upBusy=true;
  try{const L=(S.rides||[]).filter(r=>r.a&&r.b&&!r.up);let ch=false;
-  for(const r of L){const {error}=await c.from('trajets').upsert({user_id:u.id,local_id:String(r.id),started_at:new Date(r.id).toISOString(),km:r.km,dur:r.dur,vmax:r.vmax,vavg:r.vavg,lean_l:r.lL,lean_r:r.lR,vc:r.vc,vca:r.vca,a_lat:r.a[0],a_lng:r.a[1],b_lat:r.b[0],b_lng:r.b[1],sortie_id:r.so||null,shared:true},{onConflict:'user_id,local_id'});
+  for(const r of L){if(!S.rideShare)break;/* décoché pendant l'envoi : on arrête */const {error}=await c.from('trajets').upsert({user_id:u.id,local_id:String(r.id),started_at:new Date(r.id).toISOString(),km:r.km,dur:r.dur,vmax:r.vmax,vavg:r.vavg,lean_l:r.lL,lean_r:r.lR,vc:r.vc,vca:r.vca,a_lat:r.a[0],a_lng:r.a[1],b_lat:r.b[0],b_lng:r.b[1],sortie_id:r.so||null,shared:true},{onConflict:'user_id,local_id'});
    if(error){console.error('trajets',error);break}r.up=1;ch=true}
-  if(ch)save()}catch(e){console.error('trajets',e)}finally{upBusy=false}}
+  if(ch)save()}catch(e){console.error('trajets',e)}finally{upBusy=false;if(!S.rideShare&&S.rideShareDel)setTimeout(()=>{up().catch(()=>{})},0)/* décoché pendant l'envoi : effacer tout de suite */}}
 window.mrCmpUp=up;
-async function setShare(v){S.rideShare=!!v;save();const c=sb(),u=usr();
- if(c&&u){try{await c.from('trajets').update({shared:!!v}).eq('user_id',u.id)}catch(e){}}
- if(v){await up();mkey='';loadMem()}else render()}
+async function setShare(v){const u0=usr();S.rideShare=!!v;S.rideShareDel=v?0:{u:u0?u0.id:null};
+ if(v)(S.rides||[]).forEach(r=>{delete r.up});/* recochage : tout renvoyer (upsert, sans doublon) */
+ save();try{await up()}catch(e){}if(v){mkey='';loadMem()}else render()}
+setTimeout(()=>{/* une seule fois après la mise à jour : un partage décoché avec une ancienne version (shared=false) est effacé du serveur ; les trajets partagés (par un autre téléphone du compte) ne sont pas touchés */if(!S.rideShare&&!S.rideDel115){S.rideDel115=1;if(!S.rideShareDel)S.rideShareDel={u:null,old:1};save()}up().catch(()=>{})},8000);/* au lancement : reprendre un effacement en attente */
 async function loadMem(){const c=sb(),u=usr();if(!cur||!c||!u||!S.rideShare)return;
  const key=cur.id+'|'+lang;if(mkey==key&&mst!='err')return;mkey=key;mst='load';mrows=[];render();
  try{await up();const {data,error}=await c.rpc('trajets_comparables',{p_a_lat:cur.a[0],p_a_lng:cur.a[1],p_b_lat:cur.b[0],p_b_lng:cur.b[1],p_km:cur.km,p_sortie:cur.so||null});
