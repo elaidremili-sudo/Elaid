@@ -165,7 +165,9 @@ public class MrSmsPlugin extends Plugin {
     // Android (SharedPreferences) et ne peut être changée que quand l'app est à l'écran (pas en arrière-plan).
     private static final String PREFS = "mr_sos";
     private static final String[] PUBLIC_CALL = { "14", "17", "1548", "112", "115", "1021" };
-    private static final int SMS_MAX = 6;            // SMS au plus PAR NUMÉRO… (test-114 : avant, 6 pour les 2 numéros ensemble)
+    private static final int SMS_MAX = 9;            // morceaux de SMS au plus PAR NUMÉRO pour une vraie alerte… (test-114 : avant, 6 pour les 2 numéros ensemble)
+    private static final int SMS_TEST_MAX = 6;       // …pour les SMS de test (compteur séparé)
+    private static final int SMS_ALL_MAX = 30;       // …tous numéros confondus (2 × (9 + 6))
     private static final long SMS_WINDOW = 600000L;  // …par tranche de 10 minutes
 
     // Forme comparable d'un numéro : chiffres seuls, préfixe international ramené au format local (0…)
@@ -199,31 +201,49 @@ public class MrSmsPlugin extends Plugin {
         } catch (Throwable e) { return false; }
     }
 
-    // Anti-abus : au plus SMS_MAX SMS par numéro et par tranche de 10 minutes (un vrai SOS n'en envoie que 1 à 3 par numéro)
-    // 07/11 : le plafond compte les morceaux de SMS (un long message arabe = plusieurs SMS). Un SMS de test ne peut
-    // utiliser que 2 places sur 6 : il en reste toujours 4 pour une vraie alerte. Un envoi refusé par le réseau est rendu.
+    // Anti-abus : au plus SMS_MAX morceaux de SMS par numéro et par tranche de 10 minutes.
+    // 07/11 : le plafond compte les morceaux de SMS (un long message arabe = plusieurs SMS). Un envoi refusé par le réseau est rendu.
     // test-114 : un plafond par numéro. Avant, les essais sans réponse du réseau vers le 1er contact remplissaient le
-    // plafond commun et le 2e contact ne recevait rien (« trop-de-sms »). Les numéros restent limités aux 2 de la fiche.
+    // plafond commun et le 2e contact ne recevait rien (« trop-de-sms »). 9 = 3 essais × 3 morceaux (SMS arabe long),
+    // même si le réseau ne répond pas (envoi non rendu). Les SMS de test ont leur propre compteur (3 essais × 2 morceaux) :
+    // ils ne mangent plus la part d'une vraie alerte. Plafond global gardé : numéros limités aux 2 de la fiche, mais
+    // un numéro changé ne doit pas ouvrir un quota neuf sans limite.
     private synchronized boolean smsQuota(String num, int parts, boolean test) {
         long now = System.currentTimeMillis();
-        String[] old = prefs().getString("sms_at_" + num, "").split(",");
-        StringBuilder keep = new StringBuilder();
-        int c = 0;
-        for (String t : old) {
-            try { long v = Long.parseLong(t); if (now - v < SMS_WINDOW) { keep.append(v).append(','); c++; } } catch (Exception e) {}
-        }
-        if (c + parts > (test ? SMS_MAX - 4 : SMS_MAX)) return false;
-        for (int i = 0; i < parts; i++) { if (i > 0) keep.append(','); keep.append(now); }
-        prefs().edit().putString("sms_at_" + num, keep.toString()).apply();
+        String key = (test ? "sms_t_" : "sms_at_") + num;
+        int c = smsCount(key, now), all = smsCount("sms_all", now);
+        if (c + parts > (test ? SMS_TEST_MAX : SMS_MAX) || all + parts > SMS_ALL_MAX) return false;
+        smsAdd(key, now, parts); smsAdd("sms_all", now, parts);
         return true;
     }
 
-    private synchronized void smsRefund(String num, int parts) {
-        String[] old = prefs().getString("sms_at_" + num, "").split(",");
+    // Nombre de morceaux encore dans la fenêtre de 10 min (et nettoyage des anciens)
+    private int smsCount(String key, long now) {
+        StringBuilder keep = new StringBuilder();
+        int c = 0;
+        for (String t : prefs().getString(key, "").split(",")) {
+            try { long v = Long.parseLong(t); if (now - v < SMS_WINDOW) { if (c > 0) keep.append(','); keep.append(v); c++; } } catch (Exception e) {}
+        }
+        prefs().edit().putString(key, keep.toString()).apply();
+        return c;
+    }
+
+    private void smsAdd(String key, long now, int parts) {
+        StringBuilder sb = new StringBuilder(prefs().getString(key, ""));
+        for (int i = 0; i < parts; i++) { if (sb.length() > 0) sb.append(','); sb.append(now); }
+        prefs().edit().putString(key, sb.toString()).apply();
+    }
+
+    private void smsDrop(String key, int parts) {
         java.util.ArrayList<String> l = new java.util.ArrayList<>();
-        for (String t : old) if (!t.isEmpty()) l.add(t);
+        for (String t : prefs().getString(key, "").split(",")) if (!t.isEmpty()) l.add(t);
         for (int i = 0; i < parts && !l.isEmpty(); i++) l.remove(l.size() - 1);
-        prefs().edit().putString("sms_at_" + num, android.text.TextUtils.join(",", l)).apply();
+        prefs().edit().putString(key, android.text.TextUtils.join(",", l)).apply();
+    }
+
+    private synchronized void smsRefund(String num, int parts, boolean test) {
+        smsDrop((test ? "sms_t_" : "sms_at_") + num, parts);
+        smsDrop("sms_all", parts);
     }
 
     // Enregistre les numéros d'urgence (2 au plus, comme déclaré à Google Play). Refusé si l'app n'est pas à l'écran.
@@ -266,7 +286,8 @@ ${NO_SMS ? `        if (true) { call.reject("no-sms-build"); return; }\n` : ""} 
         final int n = parts.size();
         if (n > 3) { call.reject("message-trop-long"); return; }
         final String qk = norm(to);
-        if (!smsQuota(qk, n, call.getBoolean("test", false))) { call.reject("trop-de-sms"); return; }
+        final boolean isTest = call.getBoolean("test", false);
+        if (!smsQuota(qk, n, isTest)) { call.reject("trop-de-sms"); return; }
         final String tag = Long.toString(System.nanoTime());
         final String aSent = ctx.getPackageName() + ".SMS_SENT." + tag;
         final String aDeliv = ctx.getPackageName() + ".SMS_DELIV." + tag;
@@ -311,7 +332,7 @@ ${NO_SMS ? `        if (true) { call.reject("no-sms-build"); return; }\n` : ""} 
                     try { ctx.unregisterReceiver(this); } catch (Exception e) {}
                     if (firstErr[0] == Activity.RESULT_OK) {
                         JSObject r = new JSObject(); r.put("parts", n); r.put("sim", sub); r.put("simName", simLabel(sub)); call.resolve(r);
-                    } else { smsRefund(qk, n); String sl = simLabel(sub); call.reject(why(firstErr[0]) + (sl.isEmpty() ? "" : " · " + sl)); }
+                    } else { smsRefund(qk, n, isTest); String sl = simLabel(sub); call.reject(why(firstErr[0]) + (sl.isEmpty() ? "" : " · " + sl)); }
                 }
             }
         };
@@ -327,7 +348,7 @@ ${NO_SMS ? `        if (true) { call.reject("no-sms-build"); return; }\n` : ""} 
             sm.sendMultipartTextMessage(to, null, parts, sIs, dIs);
         } catch (Exception e) {
             done[0] = true;
-            smsRefund(qk, n);
+            smsRefund(qk, n, isTest);
             try { ctx.unregisterReceiver(sent); ctx.unregisterReceiver(deliv); } catch (Exception x) {}
             call.reject(e.getMessage() == null ? "erreur" : e.getMessage());
             return;
