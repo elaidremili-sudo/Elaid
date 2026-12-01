@@ -27,8 +27,9 @@
 --    déployée sans vérification JWT : la purge n'efface que ce qui a plus de 24 h ; les autres actions vérifient le compte).
 --    Essai du 30/11 : réponse 200 {"ok":true,"removed":0}, session talkie_live de 22 jours effacée.
 --
--- PARTIE B — À COLLER PAR ELAID (Supabase → SQL Editor → coller → Run).
--- Refusée depuis la session de Claude (tâches planifiées qui effacent des données).
+-- PARTIE B
+-- B1 APPLIQUÉE par Claude le 01/12/2026 à la demande d'Elaid (« colle le toi ») : tâche cron n° 4,
+--    premier passage 01/12 05:30 UTC « succeeded, DELETE 0 ». Ne pas la recoller.
 
 -- B1) Filet serveur : trajets décochés par un téléphone en ANCIENNE version (qui ne faisait que shared=false).
 --     test-115 efface déjà tout au décochage ; ceci rattrape les anciennes versions. Aujourd'hui : 0 ligne.
