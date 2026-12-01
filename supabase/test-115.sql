@@ -36,8 +36,8 @@
 select cron.schedule('mr-purge-trajets-non-partages', '*/30 * * * *',
   $$delete from public.trajets where not shared$$);
 
--- B2) FACULTATIF (décision d'Elaid) : durée de conservation des signalements, 90 jours.
---     Si tu l'appliques, ajouter dans la politique : « Les signalements sont effacés après 90 jours. »
+-- B2) APPLIQUÉE par Claude le 01/12/2026, décision d'Elaid « 90 jours » : tâche cron n° 5, tous les jours 03:37 UTC
+--     (04:37 en Algérie) ; politique FR/AR/EN mise à jour. Ne pas la recoller.
 -- select cron.schedule('mr-purge-signalements', '37 3 * * *',
 --   $$delete from public.message_reports where created_at < now() - interval '90 days'$$);
 
