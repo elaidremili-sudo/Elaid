@@ -1,5 +1,10 @@
 # Google Play : déclaration de l'autorisation SMS (SEND_SMS)
 
+> **⚠️ 02/12/2026 : NE PAS COLLER les textes de ce fichier.** Ils sont plus anciens que la version v13. Pour la Play Console,
+> utiliser `play-store/montage-video/v11/textes-play-console-v13.txt` (Texte 1, Texte 3 et « Accès à l'appli » à jour :
+> alerte pendant l'enregistrement d'un trajet, demande d'autorisation depuis « Tester le SMS » et « Simuler une chute »,
+> présentation du premier lancement et écran des conditions 18 ans). Ce fichier reste comme historique et explication.
+
 Préparé le 07/11/2026 pour test-100, corrigé après une relecture critique (agent « examinateur sévère ») confrontée au code.
 **Mis à jour le 12/11/2026 pour test-105** (relectures Google Play et conformité) : boutons « J'accepte / Pas maintenant »,
 demande depuis « Mes urgences → Autoriser les SMS », accord exprès pour le groupe sanguin, plus de SMS automatique après une

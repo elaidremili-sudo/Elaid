@@ -1,6 +1,6 @@
 # MotoRoute – Grille « Sécurité des données » (Google Play Console)
 
-Préparée le 05/11/2026 à partir de la politique de confidentialité (docs/confidentialite.html, version du 5 novembre 2026).
+Préparée le 05/11/2026 à partir de la politique de confidentialité (docs/confidentialite.html). Revérifiée le 02/12/2026 contre la politique du 2 décembre 2026 et le code de test-115.
 Où la remplir : Play Console → MotoRoute → **Contenu de l'appli → Sécurité des données**.
 À relire par Elaid avant d'envoyer : c'est lui qui déclare, Google peut refuser l'appli si la déclaration ne correspond pas au comportement réel.
 
@@ -13,7 +13,7 @@ Où la remplir : Play Console → MotoRoute → **Contenu de l'appli → Sécuri
 | Question | Réponse |
 |---|---|
 | L'appli collecte ou partage-t-elle des données utilisateur ? | **Oui** |
-| Toutes les données sont-elles chiffrées en transit ? | **Oui** (HTTPS partout : Supabase, Firebase, Cloudflare, Sentry, AdMob) |
+| Toutes les données sont-elles chiffrées en transit ? | **Oui** (HTTPS partout : Supabase, Firebase, Cloudflare, Sentry, AdMob). Le SMS d'urgence n'est pas chiffré, mais il part directement du téléphone du motard vers son contact par le réseau de l'opérateur : il ne passe par aucun serveur de MotoRoute (précision du 02/12/2026). |
 | Les utilisateurs peuvent-ils demander la suppression de leurs données ? | **Oui** : bouton 🔑 → Supprimer mon compte, et page https://elaidremili-sudo.github.io/Elaid/suppression-compte.html |
 | Lien de la politique de confidentialité | https://elaidremili-sudo.github.io/Elaid/confidentialite.html |
 
@@ -40,7 +40,7 @@ Le nom, la position et le groupe sanguin sont aussi cochés « partagés » par 
 | Infos et performances de l'appli | **Diagnostics** (modèle de téléphone, version, Sentry) | Oui | **Oui (AdMob)** | Obligatoire | Analyse ; Publicité (AdMob collecte des diagnostics) |
 | Identifiants de l'appareil ou autres | **ID d'appareil ou autres** (identifiant publicitaire AdMob, jeton Firebase) | Oui | **Oui (AdMob)** | Obligatoire | Publicité ou marketing (AdMob) ; Fonctionnalités de l'appli (jeton de notification SOS) |
 
-**Contacts (ajouté le 24/11/2026)** : cocher « Contacts » — collectés, non partagés, obligatoires pour la fiche d'urgence, finalité « Fonctionnalités de l'appli ». Le nom et le numéro du contact d'urgence, saisis à la main, partent sur le serveur (`www/js/fiche-sync.js`, `contact_name`, `contact_phone`). La page de Google sur la déclaration des données range dans « Contacts » les données liées aux contacts de l'utilisateur, et y cite même SEND_SMS : on déclare par prudence (en déclarer trop n'est pas sanctionné, en oublier peut l'être).
+**Contacts (ajouté le 24/11/2026)** : cocher « Contacts » — collectés, non partagés, **facultatifs** (la fiche d'urgence est facultative ; correction du 02/12/2026), finalité « Fonctionnalités de l'appli ». Le nom et le numéro du contact d'urgence, saisis à la main, partent sur le serveur (`www/js/fiche-sync.js`, `contact_name`, `contact_phone`). La page de Google sur la déclaration des données range dans « Contacts » les données liées aux contacts de l'utilisateur, et y cite même SEND_SMS : on déclare par prudence (en déclarer trop n'est pas sanctionné, en oublier peut l'être).
 
 **Ne pas cocher** : infos financières, carnet d'adresses du téléphone (l'appli ne le lit pas), SMS lus (l'appli n'en lit aucun), historique web, calendrier, fichiers et documents, vidéos envoyées (les vidéos de l'éditeur restent sur le téléphone).
 

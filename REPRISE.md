@@ -2,7 +2,19 @@
 
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
-**➡️ DERNIER POINT : 30/11, 21 h — test-115 : alertes vues sans session, message de la sirène juste, promesses de suppression tenues (serveur + appli).**
+**➡️ DERNIER POINT : 02/12, midi — vérification complète avant la Play Console (3 relectures par agents + serveur + AAB 115).**
+- **AAB 115 vérifiée** : cible API 36 (exigée depuis le 31/08/2026), signée MotoRoute, versionCode 215, aucune autorisation refusée par Google ; AdMob encore en pubs de test (normal). Serveur : 6 fonctions aux bonnes versions, 5 tâches cron sans échec depuis 48 h, purge talkie OK.
+- **Corrigé dans l'appli (branche `verif-avant-play`, à fabriquer en test-116)** :
+  - fausse alerte touchée pendant l'attente du GPS (10 s max) : l'alerte aux groupes et la sirène partaient quand même → arrêt complet (`www/index.html`, sendSos) ;
+  - « Je vais bien » pendant le compte à rebours effaçait aussi un vrai SOS envoyé dans les 2 h (panne…) → ne vide plus que la file ;
+  - session perdue pendant une chute : l'écran de connexion fermait ou recouvrait la fenêtre « Je vais bien » → il attend qu'elle soit fermée (idem alerte reçue `mr_sos`) ;
+  - accord groupe sanguin / « contact prévenu » gardé d'un compte à l'autre sur le même téléphone → retiré au changement de compte (`fiche-sync.js`) ;
+  - fenêtre du micro : disait « rien n'est écouté en continu » alors que « Détection du moteur » écoute appli ouverte → texte FR/AR/EN corrigé (`talkie.js`) ; rappel « Spam et Promotions » aligné pour « mot de passe oublié ».
+- **Textes** : politique du 2 décembre 2026 (micro du moteur, demande SMS depuis « Tester le SMS » / « Simuler une chute ») ; page de suppression (messages vocaux ≤ 24 h) ; `securite-des-donnees.md` (contacts facultatifs, note SMS non chiffré) ; `declaration-sms.md` marqué « ne pas coller, utiliser v13 » ; `declaration-micro-talkie.md` à jour.
+- **Fonctions serveur** (talkie, sos-push, delete-account, partner-notify) : nouvelles clés `sb_…` avec repli sur les anciennes (Supabase retire anon/service_role fin 2026). **Préparé, PAS déployé** : talkie d'abord (vérifier la purge via `net._http_response`), puis sos-push juste avant un essai de chute. talkie se déploie toujours SANS vérification JWT. Banc sos-push 37/37.
+- **Restent à décider par Elaid** : jeton de notification gardé à la déconnexion (2 relectures le signalent : un téléphone déconnecté puis prêté reçoit encore les alertes) ; les essais (« Tester », « Simuler une chute ») font sonner aussi les groupes et comptent dans le plafond de 5 alertes/h ; plafond SMS par essai et non par alerte (réseau faible + arabe) ; `fcm-check` à supprimer du tableau de bord ; protection des mots de passe divulgués (Auth) désactivée.
+
+**Point précédent : 30/11, 21 h — test-115 : alertes vues sans session, message de la sirène juste, promesses de suppression tenues (serveur + appli).**
 - **Alerte sans session** (`www/js/sos.js` receive) : une alerte arrivée par la sirène Firebase (`a.voice`) s'affiche même si la session a expiré ou pendant le rafraîchissement au démarrage (avant : sirène + voix, mais écran rouge et « Voir sa position » jetés). Les alertes lues sur le serveur demandent toujours un compte. Banc : `PW=<chemin playwright> node essais/session/banc.mjs [ancien sos.js]`.
 - **Déconnexion** : `sb.auth.signOut({scope:'local'})` — ne déconnecte plus tous les téléphones du compte. Choix gardé : le jeton push n'est PAS effacé à la déconnexion (un téléphone déconnecté entend toujours la sirène du compte et voit l'alerte ; sécurité d'abord — à changer si Elaid préfère).
 - **Message de la sirène** (`www/js/push.js` mrPushStatus, FR/AR/EN) : distingue « N sans l'app Android à jour » / « N envois échoués chez Google » / « liste peut-être incomplète, panne du serveur » / « envoyée, nombre inconnu » (panne après envoi).

@@ -26,6 +26,17 @@
 //   avec  Authorization: Bearer <secret>,  CF = https://rtc.live.cloudflare.com/v1
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+// 02/12/2026 : Supabase retire les anciennes clés anon / service_role fin 2026. On prend les nouvelles clés
+// (sb_publishable_… / sb_secret_…, fournies par Supabase dans SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS)
+// et on garde les anciennes en secours tant qu'elles existent.
+function newKey(env: string): string | undefined {
+  try {
+    const k = JSON.parse(Deno.env.get(env) || "{}") as Record<string, string>;
+    const v = k["default"] || Object.values(k)[0];
+    return typeof v === "string" && v.startsWith("sb_") ? v : undefined;
+  } catch { return undefined; }
+}
+
 const CF = "https://rtc.live.cloudflare.com/v1";
 const BUCKET = "talkie-audio";
 const CORS = {
@@ -156,8 +167,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, why: "methode" }, 405);
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
-    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const service = newKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anon = newKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_ANON_KEY")!;
     const admin = createClient(url, service, { auth: { persistSession: false } });
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const raw = await req.text();

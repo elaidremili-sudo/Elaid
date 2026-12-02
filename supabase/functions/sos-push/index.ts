@@ -9,6 +9,17 @@
 // Secret requis : FCM_SERVICE_ACCOUNT = contenu complet du fichier JSON « clé de compte de service » Firebase.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+// 02/12/2026 : Supabase retire les anciennes clés anon / service_role fin 2026. On prend les nouvelles clés
+// (sb_publishable_… / sb_secret_…, fournies par Supabase dans SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS)
+// et on garde les anciennes en secours tant qu'elles existent.
+function newKey(env: string): string | undefined {
+  try {
+    const k = JSON.parse(Deno.env.get(env) || "{}") as Record<string, string>;
+    const v = k["default"] || Object.values(k)[0];
+    return typeof v === "string" && v.startsWith("sb_") ? v : undefined;
+  } catch { return undefined; }
+}
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -121,7 +132,7 @@ Deno.serve(async (req) => {
   let sentAny = false; // 24/11 : au moins une sirène est partie → plus jamais de 500 pour cette alerte
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
-    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = createClient(url, newKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     adminRef = admin;
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: ud, error: ue } = await admin.auth.getUser(jwt);

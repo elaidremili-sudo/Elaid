@@ -79,9 +79,9 @@ de lecture reste, boutons du casque).
   - la **politique de confidentialité** (`docs/confidentialite.html`, hors périmètre de cette tâche) doit mentionner le micro :
     à quoi il sert, que la voix est envoyée aux membres du canal, si elle est conservée ou non et combien de temps.
 - **Data safety** : déclarer la collecte de **« Enregistrements vocaux ou sonores » (Voice or sound recordings)** si la voix transite
-  par un serveur (même sans stockage, tout dépend de l'architecture de `talkie.js` : **à confirmer avec l'autre agent**).
+  par un serveur. **Réglé (02/12/2026)** : la voix transite par Cloudflare Realtime (direct) et les messages vocaux sont gardés sur Supabase puis effacés après 24 h (purge toutes les 15 min, vérifiée) ; c'est déclaré dans « Sécurité des données » et dans la politique.
   Finalités : fonctionnalité de l'appli ; partage : avec les autres membres du canal (action de l'utilisateur) ; non vendu ;
-  chiffrement en transit : à confirmer ; suppression : à préciser (conservation = aucune si c'est du direct).
+  chiffrement en transit : oui (HTTPS / WebRTC chiffré) ; suppression : messages vocaux effacés après 24 h, direct non conservé.
 - `BLUETOOTH_CONNECT` (Android 12+, demandée une seule fois pour router le micro/son vers le casque) n'est pas une
   autorisation restreinte non plus. Elle s'affiche comme « Appareils à proximité ». Facultative : le talkie marche sans.
 - `FOREGROUND_SERVICE_MICROPHONE` est une autorisation normale accordée à l'installation ; elle ne s'affiche pas au motard.
@@ -90,7 +90,7 @@ de lecture reste, boutons du casque).
 
 | Question possible | Réponse |
 |---|---|
-| Le micro écoute-t-il en continu ? | Non : seulement dans une session talkie démarrée par l'utilisateur ; la parole est émise par appui (30 s max), le voyant micro d'Android reste visible. |
+| Le micro écoute-t-il en continu ? | Talkie : non, seulement dans une session démarrée par l'utilisateur ; la parole est émise par appui (30 s max), le voyant micro d'Android reste visible. Exception (précisée le 02/12/2026) : si l'utilisateur active lui-même « Détection du moteur », le micro écoute tant que l'appli est ouverte et l'écran allumé, pour reconnaître le bruit du moteur ; le son est analysé sur le téléphone, jamais enregistré ni envoyé, et le voyant micro d'Android reste visible. |
 | Le service démarre-t-il seul ? | Non : jamais au démarrage ni par message push ; seulement depuis l'appli visible après un geste. |
 | Peut-on l'arrêter ? | Oui : bouton « Arrêter » de la notification, bouton de l'appli ; il s'arrête aussi si l'appli est fermée depuis les applis récentes. |
 | Pourquoi un service au premier plan ? | Le motard roule écran éteint : sans service, Android coupe le micro en arrière-plan. |

@@ -53,6 +53,9 @@
     // 05/11/2026 : fiche locale venant d'un AUTRE compte (changement de compte sur ce téléphone) :
     // on ne l'envoie jamais sur le nouveau compte ; on la remplace par celle du compte, ou on la vide.
     if (S.iceSync && S.iceSync !== u.id) {
+      // 02/12/2026 : l'accord pour le groupe sanguin et « contact prévenu » étaient ceux de l'AUTRE compte :
+      // ce n'est pas l'accord exprès du nouveau motard → on les retire, il recoche lui-même la case.
+      try { localStorage.removeItem('mr_health_ok'); localStorage.removeItem('mr_ice_told'); } catch (e) {}
       if (row) { S.ice = fromRow(row); S.iceAt = new Date(row.updated_at).getTime(); }
       else { S.ice = {}; S.iceAt = 0; }
       S.iceSync = row ? u.id : null;
