@@ -3,6 +3,12 @@
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
 **➡️ DERNIER POINT : 02/12, midi — vérification complète avant la Play Console (3 relectures par agents + serveur + AAB 115).**
+- **PLAN DU SOIR (02/12, devant le PC de la maison — Elaid ne connaît pas son compte Microsoft/OneDrive, il préfère attendre le PC)** :
+  1. Elaid allume le PC (Desktop Commander, appareil DESKTOP-P80HO62) et branche les 2 téléphones en USB (débogage USB) → « c'est branché ».
+  2. Claude installe test-116 sur A et B et fait les 3 essais : B déconnecté, « Simuler une chute » sur A, toucher la notification sur B → écran rouge + « Voir sa position » ; fiche de A avec 2 numéros → 2 SMS (TEST) ; nouvelle chute puis « C'était une fausse alerte » tout de suite → rien vers le groupe. Regarder en même temps les journaux sos-push (nouvelles clés). La sirène : demander à Elaid si elle sonne.
+  3. Vidéo v11 : `Documents\MotoRoute-video-Google-19-11\motoroute-demo-sms-v11.mp4` → studio.youtube.com, non répertoriée, « pas conçue pour les enfants », titre + description de `play-store/montage-video/v11/textes-play-console-v13.txt`.
+  4. Play Console : MotoRoute-116.aab en **test interne** ; Contenu de l'appli (politique : vérifier « 2 décembre 2026 » ; Accès à l'appli v13 ; Sécurité des données ; 18+ ; annonces + identifiant publicitaire oui ; déclaration SMS = Textes 1 et 3 de v13 + Texte 2 de declaration-sms.md + lien YouTube ; services au premier plan = declaration-micro-talkie.md, **vidéo du talkie encore à tourner**).
+  5. Décisions à demander : jeton de notification effacé à la déconnexion ? essais SOS seulement vers les anges gardiens et hors plafond ? → test-117 avant le test fermé (12 testeurs × 14 jours).
 - **AAB 115 vérifiée** : cible API 36 (exigée depuis le 31/08/2026), signée MotoRoute, versionCode 215, aucune autorisation refusée par Google ; AdMob encore en pubs de test (normal). Serveur : 6 fonctions aux bonnes versions, 5 tâches cron sans échec depuis 48 h, purge talkie OK.
 - **Corrigé dans l'appli (branche `verif-avant-play`, à fabriquer en test-116)** :
   - fausse alerte touchée pendant l'attente du GPS (10 s max) : l'alerte aux groupes et la sirène partaient quand même → arrêt complet (`www/index.html`, sendSos) ;
