@@ -1,6 +1,7 @@
 # Google Play : déclaration de l'autorisation SMS (SEND_SMS)
 
-> **⚠️ 02/12/2026 : NE PAS COLLER les textes de ce fichier.** Ils sont plus anciens que la version v13. Pour la Play Console,
+> **⚠️ 02/12/2026 : NE PAS COLLER les Textes 1 et 3 ni « Accès à l'appli » de ce fichier** (seul le **Texte 2** reste à coller d'ici,
+> il n'a pas changé). Ils sont plus anciens que la version v13. Pour la Play Console,
 > utiliser `play-store/montage-video/v11/textes-play-console-v13.txt` (Texte 1, Texte 3 et « Accès à l'appli » à jour :
 > alerte pendant l'enregistrement d'un trajet, demande d'autorisation depuis « Tester le SMS » et « Simuler une chute »,
 > présentation du premier lancement et écran des conditions 18 ans). Ce fichier reste comme historique et explication.
