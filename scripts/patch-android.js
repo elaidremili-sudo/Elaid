@@ -46,6 +46,15 @@ gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${100 + run}`)
 fs.writeFileSync(gradlePath, gradle);
 console.log(`Version : 1.0.${run} (code ${100 + run})`);
 
+// test-118 (04/12) : la « protection automatique » de Google Play refuse les app bundles dont minSdk < 24.
+// Capacitor 7 met minSdkVersion = 23 (Android 6) dans variables.gradle : on passe à 24 (Android 7.0).
+const varsPath = 'android/variables.gradle';
+let vars = fs.readFileSync(varsPath, 'utf8');
+if (!/minSdkVersion\s*=\s*\d+/.test(vars)) throw new Error('minSdkVersion introuvable dans variables.gradle');
+vars = vars.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 24');
+fs.writeFileSync(varsPath, vars);
+console.log('Android minimal : API 24 (Android 7.0)');
+
 // AdMob : identifiant de l'application MotoRoute (test-61)
 const admobId = 'ca-app-pub-9115324413258436~7133412146';
 let man = fs.readFileSync(path, 'utf8');
