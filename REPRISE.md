@@ -5,7 +5,7 @@
 **➡️ DERNIER POINT : 04/12, 19 h 56 — test-119 publiée en TEST INTERNE sur Google Play et installée depuis Play sur le Reno5.**
 - La Play Console refusait MotoRoute-117.aab (« protection automatique » = minSdk 24 exigé, Capacitor 7 met 23). `scripts/patch-android.js` passe `android/variables.gradle` à **minSdkVersion = 24** (Android 7.0) ; la fabrication vérifie `minSdkVersion:'24'` (aapt2). test-118 = même code mais contrôle mal écrit ; **test-119** = bonne (versionCode 219, 1.0.119).
 - Tests internes : release **219 (1.0.119)** publiée le 04/12 à 19 h 50 (notes fr-FR). Liste **Club MotoRoute** était décochée → cochée et enregistrée. Lien d'invitation : https://play.google.com/apps/internaltest/4700349354119904866
-- Reno5 (compte alliloulepatron@gmail.com) : test-117 désinstallée (données effacées), invitation acceptée, **1.0.119 installée par le Play Store** (installer = com.android.vending). Reno12 Pro : à faire (désinstaller l'APK adb d'abord : clé différente de celle de Google).
+- Reno5 (compte alliloulepatron@gmail.com) : test-117 désinstallée (données effacées), invitation acceptée, **1.0.119 installée par le Play Store** (installer = com.android.vending). Reno12 Pro (compte elaidremili@gmail.com) : **1.0.119 installée par le Play Store** aussi (vérifié par adb à 20 h 00), l'appli s'ouvre (présentation du premier lancement).
 - Branche temporaire `transfert-aab` (fichier .aab pour l'envoi depuis Chrome) : à supprimer sur GitHub.
 - **Suite** : étape 2 (Contenu de l'appli), puis étape 4 (SHA-1 de la clé de signature Google → Firebase + Google Cloud), puis essais sirène (étape 5) avec les versions Play.
 
