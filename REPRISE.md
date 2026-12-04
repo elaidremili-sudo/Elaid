@@ -2,7 +2,14 @@
 
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
-**➡️ DERNIER POINT : 04/12, 14 h 10 — test-117 publiée, sos-push v22 en ligne, vidéo YouTube en ligne, appli créée dans la Play Console. On reprend à : « Créer une version » en test interne avec MotoRoute-117.aab.**
+**➡️ DERNIER POINT : 04/12, 19 h 56 — test-119 publiée en TEST INTERNE sur Google Play et installée depuis Play sur le Reno5.**
+- La Play Console refusait MotoRoute-117.aab (« protection automatique » = minSdk 24 exigé, Capacitor 7 met 23). `scripts/patch-android.js` passe `android/variables.gradle` à **minSdkVersion = 24** (Android 7.0) ; la fabrication vérifie `minSdkVersion:'24'` (aapt2). test-118 = même code mais contrôle mal écrit ; **test-119** = bonne (versionCode 219, 1.0.119).
+- Tests internes : release **219 (1.0.119)** publiée le 04/12 à 19 h 50 (notes fr-FR). Liste **Club MotoRoute** était décochée → cochée et enregistrée. Lien d'invitation : https://play.google.com/apps/internaltest/4700349354119904866
+- Reno5 (compte alliloulepatron@gmail.com) : test-117 désinstallée (données effacées), invitation acceptée, **1.0.119 installée par le Play Store** (installer = com.android.vending). Reno12 Pro : à faire (désinstaller l'APK adb d'abord : clé différente de celle de Google).
+- Branche temporaire `transfert-aab` (fichier .aab pour l'envoi depuis Chrome) : à supprimer sur GitHub.
+- **Suite** : étape 2 (Contenu de l'appli), puis étape 4 (SHA-1 de la clé de signature Google → Firebase + Google Cloud), puis essais sirène (étape 5) avec les versions Play.
+
+**Point précédent : 04/12, 14 h 10 — test-117 publiée, sos-push v22 en ligne, vidéo YouTube en ligne, appli créée dans la Play Console. On reprend à : « Créer une version » en test interne avec MotoRoute-117.aab.**
 - **Où on en est** : test-117 fusionnée dans `main` (3320a91), release **test-117** (MotoRoute-117.aab + MotoRoute-test-117.apk). sos-push **v22 déployée** (04/12 12 h 37, version 22 ; essais SOS = anges gardiens seulement). Vidéo SMS v11 sur YouTube, **Non répertoriée** : **https://youtu.be/jsZCXQYPMCI** (I majuscule à la fin, vérifié).
 - **Play Console** (compte personnel « Remili elaid », ID 6876478719556828364) : appli **MotoRoute créée** (ID 4975146141726476688), package **com.motoroute.app** (vérifié dans le manifeste de l'AAB 117), fr-FR, Appli, Sans frais, Signature d'application Play acceptée (clé générée par Google ; notre clé « motoroute » = clé d'importation). **Tests internes → Testeurs** : liste **Club MotoRoute** enregistrée et cochée, 3 utilisateurs (elaidremili@gmail.com, alliloulepatron@gmail.com, remilielaid2026@gmail.com). Le lien d'invitation apparaîtra après la première publication.
 - **Prochaines étapes, dans l'ordre (clics d'Elaid dans Chrome, Claude guide sur photos)** :
