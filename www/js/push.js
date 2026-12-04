@@ -89,7 +89,17 @@
       /* test-45 : si le serveur a effacé le jeton de ce téléphone (jugé mort), on en redemande un tout neuf à Firebase */
       let mine = null;
       try { const q = await c.from('push_tokens').select('token').eq('user_id', u.id).maybeSingle(); mine = q.data; } catch (e) {}
-      if (!mine && P.unregister) { try { await P.unregister(); } catch (e) {} }
+      if (!mine && P.unregister) {
+        try { await P.unregister(); } catch (e) {}
+        /* test-117 (essai du 04/12 sur téléphone) : le module Android lance deleteToken() sans l'attendre ; le register() qui suit
+           rendait encore l'ancien jeton (gardé en cache), effacé chez Google juste après → jeton mort sur le serveur, le téléphone
+           ne sonnait plus pendant jusqu'à 30 min. On redemande donc un jeton après 15 s puis 60 s : le cache est vidé, le jeton
+           frais remplace le mort (même jeton = rien ne change). */
+        [15000, 60000].forEach(ms => setTimeout(() => {
+          const P2 = PN(); if (!P2 || !me() || Date.now() < byeUntil) return;
+          try { P2.register().catch(() => {}); } catch (e) {}
+        }, ms));
+      }
       await P.register();
     } catch (e) { report('jeton-fcm-setup', e instanceof Error ? e : null, { msg: String((e && e.message) || e).slice(0, 120) }); }
   }

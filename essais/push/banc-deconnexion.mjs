@@ -7,7 +7,7 @@ const PUSH = process.argv[2] || new URL('../../www/js/push.js', import.meta.url)
 
 async function monde(page, o) {
   await page.evaluate((o) => {
-    const S = window.S = { user: { id: 'u1' }, online: true, rows: { ...(o.rows || {}) }, dels: [], ups: [], unreg: 0, reg: 0, rep: [], delErr: o.delErr || null, n: 0 };
+    const S = window.S = { user: { id: 'u1' }, online: true, rows: { ...(o.rows || {}) }, dels: [], ups: [], unreg: 0, reg: 0, rep: [], delErr: o.delErr || null, n: o.cache ? 1 : 0, cache: o.cache || null, dead: [] };
     Object.defineProperty(navigator, 'onLine', { get: () => S.online, configurable: true });
     const L = {};
     window.MR_FCM = true;
@@ -16,8 +16,9 @@ async function monde(page, o) {
       PushNotifications: {
         createChannel: async () => {}, addListener: (n, f) => { L[n] = f; },
         checkPermissions: async () => ({ receive: 'granted' }), requestPermissions: async () => ({ receive: 'granted' }),
-        register: async () => { S.reg++; const v = 'tok-A' + (S.n++ ? S.n : ''); setTimeout(() => L.registration && L.registration({ value: v }), 0); },
-        unregister: async () => { S.unreg++; },
+        // comme Firebase : getToken rend le jeton en cache ; deleteToken (non attendu par le module) le tue ~2 s plus tard
+        register: async () => { S.reg++; if (!S.cache) S.cache = 'tok-A' + (S.n++ ? S.n : ''); const v = S.cache; setTimeout(() => L.registration && L.registration({ value: v }), 0); },
+        unregister: async () => { S.unreg++; const old = S.cache; setTimeout(() => { if (S.cache === old) { if (old) S.dead.push(old); S.cache = null; } }, 2000); },
       } } };
     window.mrUser = () => S.user;
     window.mrSosReport = (what) => S.rep.push(what);
@@ -42,8 +43,12 @@ const cas = [
     return r.server && r.firebase && s.dels.length === 1 && s.dels[0].user_id === 'u1' && s.dels[0].token === 'tok-A' && !s.rows.u1 && s.unreg === 2 && s.tok === null && s.fg === null; }],
   ['pas de réinscription pendant la déconnexion (session encore ouverte 15 s)', {}, async (p) => {
     await p.clock.runFor(4000); await p.clock.runFor(15000); // juste avant le passage de 23,5 s
-    await p.evaluate(() => window.mrPushForget()); await p.clock.runFor(3000); const s = await etat(p);
-    return s.ups.length === 1 && !s.rows.u1 && s.reg === 1; }],
+    const avant = (await etat(p)).ups.length;
+    await p.evaluate(() => window.mrPushForget()); await p.clock.runFor(3000); let s = await etat(p);
+    const ok1 = s.ups.length === avant && !s.rows.u1;
+    await p.evaluate(() => { S.user = null; }); // fin de la déconnexion (signOut)
+    await p.clock.runFor(50000); s = await etat(p); // la réinscription différée (60 s) ne doit rien remettre non plus
+    return ok1 && s.ups.length === avant && !s.rows.u1; }],
   ['hors ligne : rien vers le serveur, Firebase redemandé quand le réseau revient (personne connecté)', {}, async (p) => {
     await p.clock.runFor(4000); await p.evaluate(() => { S.online = false; }); const r = await p.evaluate(() => window.mrPushForget());
     let s = await etat(p); const ok1 = !r.server && s.dels.length === 0 && s.fg === '1' && s.unreg === 2;
@@ -61,7 +66,11 @@ const cas = [
   ['reconnexion du même compte après 15 s : nouveau jeton enregistré', {}, async (p) => {
     await p.clock.runFor(4000); await p.evaluate(() => window.mrPushForget()); await p.evaluate(() => { S.user = null; });
     await p.clock.runFor(16000); await p.evaluate(() => { S.user = { id: 'u1' }; }); await p.clock.runFor(21000); const s = await etat(p);
-    return s.rows.u1 === 'tok-A2' && s.tok === 'tok-A2' && s.ups.length === 2; }],
+    return s.rows.u1 && !s.dead.includes(s.rows.u1) && s.tok === s.rows.u1; }],
+  ['jeton mort effacé du serveur : l\'ancien jeton en cache est remplacé par un jeton vivant (essai du 04/12)', { cache: 'tok-VIEUX' }, async (p) => {
+    await p.clock.runFor(4000); let s = await etat(p); const premier = s.rows.u1;
+    await p.clock.runFor(70000); s = await etat(p);
+    return s.dead.includes(premier) && s.rows.u1 && !s.dead.includes(s.rows.u1); }],
 ];
 
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
