@@ -1,4 +1,4 @@
-// Banc d'essai de sos-push (24/11) : base Supabase et Firebase simulées, pannes injectées, 37 cas.
+// Banc d'essai de sos-push (24/11 ; 04/12 : v22, essais vers les anges gardiens seuls) : base Supabase et Firebase simulées, pannes injectées, 43 cas.
 // Usage (Node 22) : node --experimental-strip-types --no-warnings essais/sos-push/banc.mjs supabase/functions/sos-push/index.ts
 import fs from 'node:fs';
 import path from 'node:path';
@@ -139,7 +139,14 @@ const cas = [
   ['5 essais de sirène dans l\'heure ne bloquent pas une vraie chute', { counts: { test: 5, real: 0 } }, (r) => r.status === 200 && r.j.sent === 2 && W.countKinds.every((k) => k === 'real')],
   ['6e essai de sirène dans l\'heure → « trop »', { counts: { test: 5, real: 0 } }, (r) => r.j.why === 'trop', { test: true }],
   ['3 essais de sirène déjà faits → « trop » (max 3)', { counts: { test: 3 } }, (r) => r.j.why === 'trop' && r.j.max === 3, { test: true }],
-  ['2 essais de sirène déjà faits → 3e accepté', { counts: { test: 2 } }, (r) => r.status === 200 && r.j.sent === 2, { test: true }],
+  ['2 essais de sirène déjà faits → 3e accepté (ange gardien seul, v22)', { counts: { test: 2 } }, (r) => r.status === 200 && r.j.sent === 1 && W.fcm.join() === 'tok-g1', { test: true }],
+  // ---- v22 (04/12, choix d'Elaid) : un essai ne sonne que chez les anges gardiens ----
+  ['essai : anges gardiens seulement, groupes jamais lus', {}, (r) => r.status === 200 && r.j.recipients === 1 && W.fcm.join() === 'tok-g1' && !W.reads.rpc && !W.reads.gm_members && !W.reads.gm_mine, { test: true }],
+  ['essai sans ange gardien → ok, 0 destinataire, aucun groupe ne sonne', { guardians: [] }, (r) => r.status === 200 && r.j.ok && r.j.recipients === 0 && W.fcm.length === 0 && !W.reads.rpc, { test: true }],
+  ['essai, groupes en panne → sans effet (pas lus)', { rpcAlways: TRANSIENT, fails: { gm_members: 9, gm_mine: 9 } }, (r) => r.status === 200 && W.fcm.join() === 'tok-g1', { test: true }],
+  ['essai, 3e envoi (try=2), anges gardiens en panne → 500, jamais les groupes en secours', { fails: { guardians: 9 } }, (r) => r.status === 500 && W.fcm.length === 0 && !W.reads.rpc, { test: true, try: 2 }],
+  ['essai compté à part : 5 vraies alertes dans l\'heure ne bloquent pas un essai', { counts: { real: 5, test: 0 } }, (r) => r.status === 200 && r.j.sent === 1 && W.countKinds.every((k) => k === 'test'), { test: true }],
+  ['vraie alerte : groupes toujours prévenus (inchangé)', {}, (r) => r.status === 200 && W.fcm.sort().join() === 'tok-g1,tok-m1' && W.reads.rpc === 1],
   ['5 vraies alertes dans l\'heure → « trop » (max 5)', { counts: { real: 5 } }, (r) => r.j.why === 'trop' && r.j.max === 5],
   ['décompte en panne → la sirène part quand même', { countErr: true }, (r) => r.status === 200 && r.j.sent === 2],
   // ---- essai sur son téléphone, mode dégradé ----

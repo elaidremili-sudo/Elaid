@@ -51,8 +51,16 @@
 
   /* ---------- Enregistrement du téléphone ---------- */
   let regUser = null, regAt = 0, listening = false, selfOk = 0;
+  /* test-117 (04/12, choix d'Elaid) : jeton Firebase de CE téléphone, gardé pour pouvoir l'effacer à la déconnexion.
+     Avant : le jeton restait sur le serveur → un téléphone déconnecté (ou prêté) sonnait encore pour les alertes du compte. */
+  const TK = 'mr_fcm_tok', FG = 'mr_fcm_oublier';
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  let byeUntil = 0; // pendant la déconnexion (15 s), ni réinscription ni ré-enregistrement du jeton
+  const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r({ error: 'lent' }), ms))]);
   async function setup() {
     const P = PN(), c = sb(), u = me();
+    if (Date.now() < byeUntil) return;
     if (!P || !c || !u || (regUser === u.id && Date.now() - regAt < 30 * 60 * 1000)) return;
     try {
       if (!listening) {
@@ -63,7 +71,8 @@
             importance: 5, visibility: 1, vibration: true, lights: true, lightColor: '#FF3B30', sound: 'sos_alarm' });
         } catch (e) {}
         P.addListener('registration', async t => {
-          const uu = me(); if (!uu || !t || !t.value) return;
+          const uu = me(); if (!uu || !t || !t.value || Date.now() < byeUntil) return;
+          lsSet(TK, t.value); lsSet(FG, null);
           try {
             const r = await sb().from('push_tokens').upsert({ user_id: uu.id, token: t.value, lang: ['fr', 'ar', 'en'].includes(L()) ? L() : 'fr', updated_at: new Date().toISOString() });
             if (r && r.error) { regAt = 0; report('jeton-fcm-enregistrement-serveur', r.error); }
@@ -85,6 +94,36 @@
     } catch (e) { report('jeton-fcm-setup', e instanceof Error ? e : null, { msg: String((e && e.message) || e).slice(0, 120) }); }
   }
   setTimeout(setup, 3500); setInterval(setup, 20000);
+
+  /* test-117 : déconnexion. Appelé AVANT la fermeture de la session (le serveur n'accepte l'effacement qu'avec elle).
+     1) efface la ligne du serveur seulement si elle porte le jeton de CE téléphone (un autre téléphone du compte garde le sien) ;
+     2) demande à Firebase d'oublier ce jeton : même si l'effacement a échoué (pas de réseau), Google le refusera ensuite
+        et sos-push effacera la ligne morte. Ne bloque jamais la déconnexion (4 s + 3 s au plus). */
+  window.mrPushForget = async function (o) {
+    const c = sb(), u = me(), P = PN(), tok = lsGet(TK);
+    byeUntil = Date.now() + 15000; regUser = null; regAt = 0;
+    // o.local : compte déjà supprimé sur le serveur (la ligne est partie avec lui) → seulement Firebase
+    let srv = !tok || !!(o && o.local);
+    if (!srv && c && u && navigator.onLine !== false) {
+      try {
+        const r = await late(c.from('push_tokens').delete().eq('user_id', u.id).eq('token', tok), 4000);
+        srv = !(r && r.error);
+        if (!srv) report('jeton-fcm-effacement-deconnexion', r.error instanceof Error ? r.error : null, { why: String((r.error && (r.error.message || r.error)) || '').slice(0, 80) });
+      } catch (e) { report('jeton-fcm-effacement-deconnexion', e instanceof Error ? e : null); }
+    }
+    let fb = false;
+    if (P && P.unregister) { try { const r = await late(P.unregister().then(() => ({})), 3000); fb = !(r && r.error); } catch (e) {} }
+    lsSet(TK, null);
+    // hors ligne : on redemandera à Firebase d'oublier le jeton dès que le réseau revient (tant que personne n'est connecté)
+    lsSet(FG, P && (!srv || !fb) ? '1' : null);
+    return { server: srv, firebase: fb };
+  };
+  async function forgetLater() {
+    const P = PN();
+    if (!P || !P.unregister || lsGet(FG) !== '1' || me() || navigator.onLine === false) return;
+    try { await P.unregister(); lsSet(FG, null); } catch (e) {}
+  }
+  setInterval(forgetLater, 20000);
 
   /* ---------- Envoi depuis le téléphone qui a chuté ---------- */
   /* test-67 : chaque échec est signalé à Sentry (s'il est chargé), sans jamais bloquer le SOS */

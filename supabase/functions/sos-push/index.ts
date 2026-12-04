@@ -6,6 +6,8 @@
 // envoyer n'importe quel texte → risque de fausses alertes). Limite : 5 alertes par heure vers les autres.
 // Envoie une notification d'urgence (sirène + lecture vocale à l'ouverture) aux anges gardiens
 // du motard et aux membres actifs de ses groupes, via Firebase Cloud Messaging (gratuit).
+// 04/12 (v22, choix d'Elaid) : un ESSAI (« Tester la sirène chez eux », « Simuler une chute ») ne sonne que chez les
+// anges gardiens, jamais dans les groupes (avant : tout le groupe sonnait à chaque essai). Compteur des essais à part (3/h).
 // Secret requis : FCM_SERVICE_ACCOUNT = contenu complet du fichier JSON « clé de compte de service » Firebase.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -243,6 +245,9 @@ Deno.serve(async (req) => {
       const gs = await read("guardians", () => admin.from("guardians").select("guardian_id").eq("rider_id", me));
       for (const g of (gs as { guardian_id: string }[] | null) || []) ids.add(g.guardian_id);
       nGuard = ids.size;
+    }
+    // 04/12 (v22) : un essai s'arrête aux anges gardiens ; les groupes ne sont même pas lus (une panne des groupes ne le casse pas).
+    if (!self && !test) {
       // test-71 (B3) : groupes que ce membre a le droit de faire sonner (anti-spam des groupes publics, securite-31-10.sql).
       // Si la fonction n'existe pas encore sur la base, on garde l'ancien calcul.
       // 24/11 : une autre erreur (panne passagère) n'utilise plus l'ancien calcul, qui contournait le blocage 24 h des groupes publics.
@@ -261,8 +266,8 @@ Deno.serve(async (req) => {
         const mem = await read("group_members", () => admin.from("group_members").select("user_id,status").in("group_id", groups));
         for (const m of (mem as { user_id: string; status: string | null }[] | null) || []) if ((m.status || "active") === "active") ids.add(m.user_id);
       }
-      ids.delete(me);
     }
+    if (!self) ids.delete(me);
     const list = [...ids].slice(0, 300);
     if (!list.length) {
       // Personne à prévenir. Si c'est à cause d'une source en panne (mode dégradé), on renvoie une erreur pour réessayer.
