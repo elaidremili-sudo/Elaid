@@ -2,7 +2,14 @@
 
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
-**➡️ DERNIER POINT : 02/12, midi — vérification complète avant la Play Console (3 relectures par agents + serveur + AAB 115).**
+**➡️ DERNIER POINT : 04/12, 9 h 20 — test-117 prête sur la branche `test-117` (pas fusionnée, pas fabriquée) ; sos-push v22 écrite, PAS déployée (attend l'accord d'Elaid).**
+- **Décisions d'Elaid (04/12)** : 1) jeton de notification effacé à la déconnexion ; 2) essais SOS (« Tester la sirène », « Simuler une chute ») vers les anges gardiens seulement, hors plafond des groupes.
+- **Appli (`www/js/push.js`, `www/index.html`)** : `mrPushForget()` avant `signOut` (et `{local:true}` après suppression du compte) : efface la ligne `push_tokens` seulement si elle porte le jeton de CE téléphone (clé `mr_fcm_tok`), puis `PushNotifications.unregister()` (Android : `deleteToken()` sans attendre, vérifié dans @capacitor/push-notifications 7.0.7) ; hors ligne/panne → `mr_fcm_oublier`=1, `unregister` redemandé toutes les 20 s quand le réseau revient et que personne n'est connecté ; 15 s sans réinscription pendant la déconnexion. « Simuler une chute » n'appelle plus `mrSosSend` (groupes) ; textes FR/AR/EN « sirène à tes anges gardiens seulement » (compte à rebours, écran d'envoi, aide « Mode essai »).
+- **Serveur** : `supabase/functions/sos-push/index.ts` v22 : `test` → anges gardiens seuls, groupes jamais lus. Banc 43/43 (la v21 échoue sur les 6 nouveaux cas). **Déploiement refusé par le garde-fou de la session → à faire avec l'accord explicite d'Elaid** (retour arrière : redéployer la v21 de `main`).
+- **Bancs** : `PW=… node essais/push/banc-deconnexion.mjs` 8/8 (ancien push.js 0/8) ; `PW=… node essais/essai-groupes/banc.mjs` 6/6 (ancienne index.html 3/6). Relectures par agents lancées puis arrêtées par Elaid : à refaire avant la fusion.
+- **PC de la maison** : Desktop Commander cassé (`feature-flags.js` manquant dans `%LocalAppData%\npm-cache\_npx\4b4c857f6efdfb61`) → processus node arrêtés, dossier effacé, réinstallation `npx -y @wonderwhy-er/desktop-commander@latest remote` en cours à 9 h 05 (connexion lente). Essais sur téléphones pas encore faits.
+
+**Point précédent : 02/12, midi — vérification complète avant la Play Console (3 relectures par agents + serveur + AAB 115).**
 - **PLAN DU SOIR (02/12, devant le PC de la maison — Elaid ne connaît pas son compte Microsoft/OneDrive, il préfère attendre le PC)** :
   1. Elaid allume le PC (Desktop Commander, appareil DESKTOP-P80HO62) et branche les 2 téléphones en USB (débogage USB) → « c'est branché ».
   2. Claude installe test-116 sur A et B et fait les 3 essais : B déconnecté, « Simuler une chute » sur A, toucher la notification sur B → écran rouge + « Voir sa position » ; fiche de A avec 2 numéros → 2 SMS (TEST) ; nouvelle chute puis « C'était une fausse alerte » tout de suite → rien vers le groupe. Regarder en même temps les journaux sos-push (nouvelles clés). La sirène : demander à Elaid si elle sonne.
