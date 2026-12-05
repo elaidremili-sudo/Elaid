@@ -137,12 +137,12 @@
     const k0 = +S.leanK || 1, kG = +S.leanKL || k0, kD = +S.leanKR || k0, act = Math.abs(kG - 1) > .005 || Math.abs(kD - 1) > .005;
     const head = `<div class="lc-cal"><button type="button" class="g" data-lcsend="1">📡 ${L3('Envoyer les mesures du dernier trajet', 'إرسال قياسات آخر رحلة', 'Send last trip measurements')}</button> <button type="button" class="g" data-lccal="1">📏 ${L3('Ma moto affichait un autre angle ?', 'دراجتي أظهرت زاوية أخرى؟', 'My bike showed a different angle?')}</button>${act ? `<div class="meta">${L3('Réglage actif', 'ضبط مفعّل', 'Active setting')} : ↶ × ${kG.toFixed(2)} · ↷ × ${kD.toFixed(2)} · <a href="#" data-lccal0="1">${L3('Annuler le réglage', 'إلغاء الضبط', 'Reset')}</a></div>` : ''}`;
     if (!calOpen) return head + '</div>';
-    const old = !(r.lv >= 3); // 07/11 : lv 3 = calcul test-97 (guidon)
+    const old = !(r.lv >= 4); // 07/11 : lv 3 = calcul test-97 (guidon) ; 05/12 : lv 4 = calcul test-120 (études)
     return head + `<div class="meta" style="margin-top:6px">${L3('Si ta moto a une centrale inertielle (inclinaison affichée sur le tableau de bord), entre les angles maximum qu’elle a affichés pour ce trajet.', 'إذا كانت دراجتك تعرض الميلان على لوحة القيادة، أدخل أقصى الزوايا التي أظهرتها لهذه الرحلة.', 'If your bike shows lean angle on its dashboard, enter the maximum angles it showed for this trip.')}</div>
       <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap"><label>↶ ${L3('Gauche', 'يسار', 'Left')} <input id="lc_cl" value="${esc(calV.lc_cl)}" type="number" inputmode="decimal" min="5" max="65" style="width:80px" placeholder="${Math.round(r.lL || 0)}"></label>
       <label>↷ ${L3('Droite', 'يمين', 'Right')} <input id="lc_cr" value="${esc(calV.lc_cr)}" type="number" inputmode="decimal" min="5" max="65" style="width:80px" placeholder="${Math.round(r.lR || 0)}"></label>
       <button type="button" class="p" data-lccalok="1">${L3('Appliquer', 'تطبيق', 'Apply')}</button></div>
-      <div class="meta">${old ? L3('Ce trajet a été mesuré avec l’ancien calcul (plus fort) : il sera corrigé, mais le réglage ne sera pas gardé pour les prochains. Fais-le sur un trajet enregistré avec cette version.', 'سُجّلت هذه الرحلة بالحساب القديم: ستُصحّح هي فقط.', 'This trip used the old calculation: only this trip will be corrected.') : L3('Le réglage sera gardé et appliqué à tes prochains trajets. Une seule valeur suffit (gauche ou droite).', 'سيُحفظ الضبط ويطبّق على رحلاتك القادمة. تكفي قيمة واحدة.', 'The setting will be kept for your next trips. One value is enough.')}</div></div>`;
+      <div class="meta">${old ? L3('Ce trajet a été mesuré avec un ancien calcul : il sera corrigé, mais le réglage ne sera pas gardé pour les prochains. Fais-le sur un trajet enregistré avec cette version.', 'سُجّلت هذه الرحلة بالحساب القديم: ستُصحّح هي فقط.', 'This trip used the old calculation: only this trip will be corrected.') : L3('Le réglage sera gardé et appliqué à tes prochains trajets. Une seule valeur suffit (gauche ou droite).', 'سيُحفظ الضبط ويطبّق على رحلاتك القادمة. تكفي قيمة واحدة.', 'The setting will be kept for your next trips. One value is enough.')}</div></div>`;
   }
   function calApply() {
     const r = cur(); if (!r) return;
@@ -154,11 +154,11 @@
     if (kl == null && kr == null) { alert(L3('Entre au moins un angle (gauche ou droite), pour un trajet avec des virages d’au moins 8°.', 'أدخل زاوية واحدة على الأقل.', 'Enter at least one angle.')); return; }
     if (kl == null) kl = kr; if (kr == null) kr = kl; kl = C(kl); kr = C(kr);
     r.lL = Math.round(al * kl); r.lR = Math.round(ar * kr); r.tk = r.tk.map(p => { const q = p.slice(); q[2] = Math.round((q[2] || 0) * (q[3] < 0 ? kl : kr)); return q; }); r.cal = [kl, kr];
-    if (r.lv >= 3) { const k0 = +S.leanK || 1; S.leanKL = C((+S.leanKL || k0) * kl); S.leanKR = C((+S.leanKR || k0) * kr); S.leanK = 1; }
+    if (r.lv >= 4) { const k0 = +S.leanK || 1; S.leanKL = C((+S.leanKL || k0) * kl); S.leanKR = C((+S.leanKR || k0) * kr); S.leanK = 1; }
     const k = (kl + kr) / 2;
     calOpen = false; calV = {lc_cl:'', lc_cr:''}; try { save(); } catch (e) {}
     const c = document.getElementById('lc_card'); if (c) { c.outerHTML = window.mrLeanCard(); setTimeout(paintCard, 0); }
-    alert(L3(`✅ Trajet corrigé : gauche × ${kl.toFixed(2)}, droite × ${kr.toFixed(2)}.`, `✅ صُحّحت الرحلة: يسار × ${kl.toFixed(2)}، يمين × ${kr.toFixed(2)}.`, `✅ Trip corrected: left × ${kl.toFixed(2)}, right × ${kr.toFixed(2)}.`) + (r.lv >= 3 ? '\n' + L3('Le réglage s’appliquera aussi à tes prochains trajets.', 'سيطبّق الضبط على رحلاتك القادمة.', 'It will apply to your next trips too.') : ''));
+    alert(L3(`✅ Trajet corrigé : gauche × ${kl.toFixed(2)}, droite × ${kr.toFixed(2)}.`, `✅ صُحّحت الرحلة: يسار × ${kl.toFixed(2)}، يمين × ${kr.toFixed(2)}.`, `✅ Trip corrected: left × ${kl.toFixed(2)}, right × ${kr.toFixed(2)}.`) + (r.lv >= 4 ? '\n' + L3('Le réglage s’appliquera aussi à tes prochains trajets.', 'سيطبّق الضبط على رحلاتك القادمة.', 'It will apply to your next trips too.') : ''));
   }
 
   /* test-86 : envoi à la demande des mesures détaillées du dernier trajet (sans position GPS : vitesse et angles seulement) pour régler l'inclinaison */
@@ -171,7 +171,7 @@
     if (cur) chunks.push(cur);
     try {
       // la bibliothèque Sentry de l'appli n'a pas withScope : on passe le contexte directement au message
-      const extra = {colonnes:'t_s,lean,lss,dlt,rapport,kmh,gps_incl,roulis,ref_apprise,ecart_gravite', version:o.v, coef_leanK:o.k, max_appli_G_D:o.lL + '/' + o.lR, lignes:o.rows.length};
+      const extra = {colonnes:'t_s,lean,lss,dlt,rapport,kmh,gps_incl,roulis,ref_apprise,ecart_gravite,equilibre_filtre,coherence_guidon,gain_guidon,retard_gps_s,poids_fusion_guidon', version:o.v, coef_leanK:o.k, max_appli_G_D:o.lL + '/' + o.lR, lignes:o.rows.length};
       chunks.forEach((c, i) => { extra['m' + String(i + 1).padStart(2, '0')] = c; });
       Sentry.captureMessage('Mesures inclinaison ' + (o.v || ''), {level:'info', tags:{type:'mesures-inclinaison'}, extra});
       alert(L3('✅ Mesures envoyées. Merci !', '✅ تم إرسال القياسات. شكرًا!', '✅ Measurements sent. Thanks!'));

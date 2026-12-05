@@ -34,6 +34,8 @@ function mount(kind) {
 const ROUTES = {
   moto: [[3, 0, 0], [10, [0, 90], 0], [35, 120, 0], [6, [120, 70], 0], [9, 70, 80], [12, 75, 0], [8, 55, -40], [10, 60, 0], [7, 45, 25], [4, 40, 0], [7, 45, -25], [15, 80, 0], [10, 90, 150], [10, 90, -150], [20, 100, 0], [5, 30, 15], [3, 30, 0], [5, 30, -15], [20, 90, 0], [8, [90, 0], 0], [3, 0, 0]],
   route: [[3, 0, 0], [10, [0, 100], 0], [20, 100, 0], [4, [100, 60], 0], [7, 60, 45], [4, [60, 95], 0], [8, 95, 0], [4, [95, 50], 0], [6, 50, -30], [4, [50, 85], 0], [3, [85, 65], 0], [8, 65, 70], [3, 65, 0], [8, 70, -60], [5, [70, 100], 0], [10, 100, 0], [4, [100, 55], 0], [7, 55, 38], [4, [55, 90], 0], [15, 90, 0], [6, [90, 0], 0], [3, 0, 0]],
+  // 05/12 : route sinueuse à virages COURTS (2 à 3 s d'arc), freinage progressif avant chaque virage, sans saut de vitesse
+  sinueuse: [[3, 0, 0], [8, [0, 70], 0], [5, 70, 0], [3, [70, 55], 0], [2.5, 55, 45], [1.5, 55, 0], [2.5, 55, -40], [3, [55, 70], 0], [2, 70, -70], [2, 70, 0], [2, [70, 50], 0], [3, 50, 30], [2, [50, 65], 0], [2.5, 65, -50], [4, 65, 0], [2, [65, 60], 0], [2, 60, 40], [1.5, 60, 0], [2, 60, -40], [6, [60, 80], 0], [6, [80, 0], 0], [3, 0, 0]],
   voiture: [[3, 0, 0], [10, [0, 110], 0], [60, 127, 0], [20, 127, 800], [20, 127, 0], [8, 50, 30], [20, 90, 0], [6, [90, 0], 0], [3, 0, 0]],
 };
 
@@ -142,7 +144,13 @@ const SCG = [
   ['guidon 3° + calibré sur béquille (6°)', { route: 'route', mount: 'portrait', lag: 1, bike: .9, vib: { gyro: .8, acc: 4 }, steer: { amp: 3, f: 1.5 }, stand: 6 }],
   ['guidon 3° route moto (120 km/h)', { route: 'moto', mount: 'portrait', lag: 1, bike: .9, vib: { gyro: .8, acc: 4 }, steer: { amp: 3, f: 1.5 } }],
 ];
-if (require.main !== module) { module.exports = { simulate, report, SC, SCG }; return; }
-const rows = (process.env.GUIDON === 'seul' ? SCG : process.env.GUIDON ? SC.concat(SCG) : SC).map(([n, c]) => report(n, c));
+// 05/12 : virages courts (le max « tenu » de index.html peut rater le pic d'un virage court)
+const SCC = [
+  ['sinueuse, guidon calme', { route: 'sinueuse', mount: 'portrait', lag: 1, bike: .9, vib: { gyro: .6, acc: 3 }, steer: { amp: 1.5, f: 1.2 } }],
+  ['sinueuse, guidon normal', { route: 'sinueuse', mount: 'portrait', lag: 1, bike: .9, vib: { gyro: .8, acc: 4 }, steer: { amp: 3, f: 1.5 } }],
+  ['sinueuse, pilote dans l’axe', { route: 'sinueuse', mount: 'portrait', lag: 1, bike: 1, vib: { gyro: .8, acc: 4 }, steer: { amp: 3, f: 1.5 } }],
+];
+if (require.main !== module) { module.exports = { simulate, report, SC, SCG, SCC }; return; }
+const rows = (process.env.GUIDON === 'seul' ? SCG : process.env.GUIDON === 'courts' ? SCC : process.env.GUIDON ? SC.concat(SCG).concat(SCC) : SC).map(([n, c]) => report(n, c));
 console.table(rows);
 if (process.argv[4] === 'json') console.log(JSON.stringify(rows));
