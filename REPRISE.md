@@ -2,7 +2,17 @@
 
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
-**➡️ DERNIER POINT : 05/12, 20 h 15 — Sécurité des données FINIE ; vidéo du talkie en préparation (≈ 90 % du parcours Play Console).**
+**➡️ DERNIER POINT : 06/12, 9 h 30 — Play Console : configuration FINIE (11/11) ; test-121 (corrections talkie) lancée.**
+- **Fait le 06/12** : vidéo talkie (54 s, 2 téléphones, sous-titres anglais, prénom flouté) https://youtu.be/jrBlmaExSs8 (non répertoriée ; fichiers `Documents\MotoRoute-video-talkie\`). Play Console : **Autorisations des services de premier plan** enregistrées (Lecture multimédia → youtu.be/DF_-LlTF6T0 ; Entrée audio en arrière-plan → talkie) ; catégorie **Auto et véhicules** ; e-mail de contact motoroute.club@gmail.com publié ; **fiche Play Store fr-FR** (textes rédigés le 06/12, icône, bannière, 5 captures de `play-store/`, captures signalées « IA » à cause des fonds d'écran générés).
+- **« Envoyer l'appli pour examen » reste grisé** : il faut maintenant le **test fermé** (pays, ≥ 12 testeurs pendant 14 jours, version). Choix d'Elaid à faire : liste des testeurs, version (test-121 contient aussi l'inclinaison de test-120 → essai moto d'abord).
+- **test-121 (06/12)** — corrections du talkie vues pendant le tournage :
+  1. `join()` affiche l'explication du micro (`micIntro`) **avant** `natCall('start')` (fenêtre micro d'Android) ; « Later » = on ne rejoint pas.
+  2. `startTalk()` : si l'explication n'est pas encore acceptée, on l'affiche et on s'arrête **sans `claim()`** (avant, les autres voyaient « X is talking » pendant que la fenêtre était ouverte) ; l'appui suivant parle. Une seule fenêtre à la fois (double appui).
+  3. Notification : `start({channel, label, lang})` → titre « Walkie-talkie — channel <nom du canal> » dans la langue de l'appli (avant : identifiant `g:uuid`, en français).
+  À vérifier sur les 2 téléphones (désinstaller puis installer l'APK, ou effacer `mr_mic_intro`) : ordre des fenêtres, pas de « is talking » chez l'autre pendant l'explication, titre de la notification.
+- Ordre des captures de la fiche à remettre 1 → 5 (actuellement 3, 1, 2…).
+
+**Point précédent : 05/12, 20 h 15 — Sécurité des données FINIE ; vidéo du talkie en préparation (≈ 90 % du parcours Play Console).**
 - **Sécurité des données : ENREGISTRÉE** (16 types remplis selon `play-store/securite-des-donnees.md`, aperçu vérifié conforme). Reste dans Contenu de l'appli : **Autorisations des services de premier plan** seulement.
 - **Vidéo talkie — téléphones prêts (PC, scrcpy + adb, `Documents\MotoRoute-video-talkie\outils.ps1` : fonctions Shot/T, variables $adb $ff $A $B ; attention, les commentaires A/B du fichier sont inversés)** :
   - **Récepteur = Reno5 `1dda54a0`** (compte d'essai, anglais) : a rejoint le canal « now », micro + appareils à proximité accordés, état « Live ». L'en-tête montre le prénom du compte → **à masquer au montage**.

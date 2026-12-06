@@ -1433,6 +1433,7 @@ public class MrTalkiePlugin extends Plugin {
         Context c = getContext();
         Intent i = new Intent(c, MrTalkieService.class).setAction(MrTalkieService.START)
             .putExtra("channel", call.getString("channel", ""))
+            .putExtra("label", call.getString("label", ""))
             .putExtra("lang", call.getString("lang", ""))
             .putExtra("bluetooth", !Boolean.FALSE.equals(call.getBoolean("bluetooth", true)));
         synchronized (this) { pendingStart = call; }
@@ -1547,6 +1548,7 @@ public class MrTalkieService extends Service {
     volatile boolean active = false;
     volatile boolean talking = false;
     volatile String channel = "";
+    volatile String label = "";
     volatile String audioRoute = "none";           // none | off | bt-sco | bt-refuse | bt-erreur
     volatile String stopReason = "system";
     private boolean receiving = false, useBt = true, hasFocus = false, routed = false, modeSaved = false;
@@ -1592,8 +1594,9 @@ public class MrTalkieService extends Service {
     }
 
     private String title() {
-        if (channel.isEmpty()) return L("📻 Talkie-walkie", "📻 جهاز اللاسلكي", "📻 Walkie-talkie");
-        return L("📻 Talkie-walkie — canal ", "📻 جهاز اللاسلكي — القناة ", "📻 Walkie-talkie — channel ") + channel;
+        // test-121 : on affiche le NOM du canal donné par la page (label), jamais son identifiant technique (g:uuid)
+        if (label.isEmpty()) return L("📻 Talkie-walkie", "📻 جهاز اللاسلكي", "📻 Walkie-talkie");
+        return L("📻 Talkie-walkie — canal ", "📻 جهاز اللاسلكي — القناة ", "📻 Walkie-talkie — channel ") + label;
     }
 
     private PendingIntent act(String a, int code) {
@@ -1676,6 +1679,7 @@ public class MrTalkieService extends Service {
 
     private void begin(Intent i) {
         channel = clean(i.getStringExtra("channel"));
+        label = clean(i.getStringExtra("label"));
         lang = pickLang(i.getStringExtra("lang"));
         useBt = i.getBooleanExtra("bluetooth", true);
         makeChannel();

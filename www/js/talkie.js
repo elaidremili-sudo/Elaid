@@ -183,9 +183,11 @@
     ar: { h: 'السماح بالميكروفون؟', b: 'يستعمل MotoRoute الميكروفون فقط عندما تضغط للتحدث (الاتصال اللاسلكي) أو لتسجيل صوت دراجتك. إذا فعّلت «كشف المحرك» فإنه يستمع أيضًا ما دام التطبيق مفتوحًا للتعرف على صوت المحرك: يُحلَّل هذا الصوت على هاتفك ولا يُسجَّل ولا يُرسَل أبدًا. يصل صوتك إلى أعضاء المجموعة التي اخترتها وتُحذف الرسائل الصوتية بعد 24 ساعة. سيطلب منك أندرويد الإذن الآن.', ok: 'متابعة', no: 'لاحقًا' },
     en: { h: 'Allow the microphone?', b: 'MotoRoute uses the microphone only when you press to talk (walkie-talkie) or to record your bike’s sound. If you turn on “Engine detection”, it also listens while the app is open, to recognise the engine’s sound: this sound is analysed on your phone, never recorded or sent. Your voice goes to the members of the group you chose and voice messages are deleted after 24 h. Android will now ask for your permission.', ok: 'Continue', no: 'Later' }
   };
+  let micIntroP = null;   // test-121 : une seule fenêtre à la fois (double appui)
   function micIntro() {
     if (lsGet('mr_mic_intro', '') === '1') return Promise.resolve(true);
-    return new Promise(res => {
+    if (micIntroP) return micIntroP;
+    return (micIntroP = new Promise(res => {
       const m = MIC_TXT[LG()] || MIC_TXT.fr, dlg = document.createElement('dialog');
       dlg.setAttribute('dir', LG() === 'ar' ? 'rtl' : 'ltr');
       dlg.style.cssText = 'max-width:min(92vw,420px);border:0;border-radius:16px;padding:20px;background:#1b2026;color:#eef0f2;font:16px/1.5 system-ui,sans-serif';
@@ -195,7 +197,7 @@
       dlg.addEventListener('cancel', e => { e.preventDefault(); end(false); });
       document.body.appendChild(dlg);
       try { dlg.showModal(); } catch (e) { end(true); }
-    });
+    }).finally(() => { micIntroP = null; }));
   }
   window.mrMicIntro = micIntro;
   let micStream = null, micIdle = null;
@@ -522,6 +524,9 @@
     unlock();
     if (!ST.key) { if (ST.sel) join(ST.sel); return; }
     if (floorBusy()) { beep('busy'); note(t('busy', { n: (floor && floor.name) || (ST.speaker && ST.speaker.name) || '' }), 3000); return; }
+    // test-121 : explication du micro pas encore acceptée → on l'affiche et on s'arrête là, SANS prendre la parole
+    // (avant, claim() annonçait « X parle » aux autres pendant que la fenêtre était ouverte). L'appui suivant parle.
+    if (lsGet('mr_mic_intro', '') !== '1') { pressing = false; await micIntro(); refresh(); return; }
     const id = ++pressId; ST.starting = true; ST.how = how; ST.live = false;
     claim(); refresh();
     let stream;
@@ -562,10 +567,13 @@
     if (!key || !me() || !sb()) return false;
     unlock();
     if (ST.key === key) return true;
+    // test-121 : l'explication de l'appli passe AVANT la fenêtre micro d'Android (start() natif la déclenche) ; « Plus tard » = on ne rejoint pas
+    if (!(await micIntro())) return false;
+    if (ST.key === key) return true;
     if (ST.key) leave(true);
     ST.key = key; ST.sel = key; lsSet('mr_tk_ch', key); ST.connectedOnce = false; D.tries = 0; D.configured = undefined;
     seen.clear(); queue.length = 0; pending.length = 0; lastMsg = null; lastSeenAt = 0;
-    setStatus('connecting'); loadName(); ensureChannels(); natCall('start', { channel: key }); purgeMaybe();
+    setStatus('connecting'); loadName(); ensureChannels(); natCall('start', { channel: key, label: chanLabel(key), lang: LG() }); purgeMaybe();
     emit('state', API.state()); return true;
   }
   function leave(keepNative) {
