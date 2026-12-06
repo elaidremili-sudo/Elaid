@@ -33,12 +33,15 @@ const json = (b: unknown, s = 200) =>
 const T = {
   fr: { t: "🚨 MotoRoute : chute de {n}", tt: "🧪 TEST MotoRoute : {n}", b: "Touche pour voir sa position.",
         tp: "TEST (pas un vrai accident) : ", m: "🚨 {n} a fait une chute à moto et ne répond plus. Position :",
+        mn: "🚨 {n} a fait une chute à moto et ne répond plus. Position inconnue (pas de GPS).", bn: "Touche pour ouvrir l’alerte.",
         s: "Alerte MotoRoute. {n} a fait une chute à moto et ne répond plus. Ouvre MotoRoute pour voir sa position." },
   ar: { t: "🚨 موتوروت: سقوط {n}", tt: "🧪 تجربة موتوروت: {n}", b: "المس لرؤية موقعه.",
         tp: "تجربة (ليست حادثًا حقيقيًا): ", m: "🚨 {n} سقط بالدراجة النارية ولا يرد. الموقع:",
+        mn: "🚨 {n} سقط بالدراجة النارية ولا يرد. الموقع غير معروف (لا يوجد GPS).", bn: "المس لفتح التنبيه.",
         s: "تنبيه موتوروت. {n} سقط بالدراجة النارية ولا يرد. افتح موتوروت لرؤية موقعه." },
   en: { t: "🚨 MotoRoute: {n} has crashed", tt: "🧪 MotoRoute TEST: {n}", b: "Tap to see the location.",
         tp: "TEST (not a real accident): ", m: "🚨 {n} has crashed on a motorcycle and is not answering. Location:",
+        mn: "🚨 {n} has crashed on a motorcycle and is not answering. Location unknown (no GPS).", bn: "Tap to open the alert.",
         s: "MotoRoute alert. {n} has crashed on a motorcycle and is not answering. Open MotoRoute to see the location." },
 };
 
@@ -289,11 +292,12 @@ Deno.serve(async (req) => {
     // ne fait plus échouer tout l'envoi (avant : 500 après des sirènes parties → le renvoi les refaisait sonner, en boucle).
     const sendOne = async (t: Tok, tok: string): Promise<"ok" | "dead" | "retry" | "fail"> => {
       const lg = ["fr", "ar", "en"].includes(t.lang) ? t.lang : "fr";
-      const L = (T as Record<string, { t: string; tt: string; b: string; s: string; tp: string; m: string }>)[lg];
+      const L = (T as Record<string, { t: string; tt: string; b: string; s: string; tp: string; m: string; mn: string; bn: string }>)[lg];
       const title = (test ? L.tt : L.t).replace("{n}", name);
       const map = lat ? "https://maps.google.com/?q=" + lat + "," + lng : "";
-      const msg = ((test ? L.tp : "") + L.m.replace("{n}", fullName) + (map ? " " + map : "")).trim();
-      const body = test ? L.tp + L.b : L.b;
+      // test-122 : sans position (essai ou pas de GPS), plus de « Position : » suivi de rien
+      const msg = ((test ? L.tp : "") + (map ? L.m.replace("{n}", fullName) + " " + map : L.mn.replace("{n}", fullName))).trim();
+      const body = (test ? L.tp : "") + (map ? L.b : L.bn);
       const speak = voice(lg, test, fullName, moto, lat, lng);
       try {
         const r = await fetch(endpoint, {
