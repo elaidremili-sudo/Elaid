@@ -2,7 +2,16 @@
 
 > **Lire d'abord BILAN-AVANT-FINALISATION.md (audit du 31/10, tâches restantes).**
 
-**➡️ DERNIER POINT : 06/12, 9 h 30 — Play Console : configuration FINIE (11/11) ; test-121 (corrections talkie) lancée.**
+**➡️ DERNIER POINT : 06/12, 20 h 05 — test-122 sur les 2 téléphones ; test fermé configuré (Algérie, liste « Club MotoRoute » 10/12 testeurs, e-mail commentaires motoroute.club@gmail.com) ; reste 2 testeurs + choix de la version.**
+- **Vérifié le 06/12 soir sur les 2 téléphones (test-121)** : explication du micro AVANT la fenêtre d'Android ✅ ; pas de « is talking » chez l'autre pendant l'explication ✅ ; notification « 📻 Talkie-walkie — canal now » ✅. Essai sirène (Reno5/Ali → ange gardien Elaid/Reno12) ✅ : sirène, écran rouge, mention TEST.
+- **test-122 (commit 8dfd11b)** : l'explication s'intitule « Autoriser le micro et le casque ? » et annonce la fenêtre « appareils à proximité » (casque/intercom Bluetooth), FR/AR/EN + docs/app. Texte non vu à l'écran (les 2 téléphones l'avaient déjà montré ; il faut effacer les données pour le revoir).
+- **sos-push v23 dans le dépôt, PAS DÉPLOYÉE (commit c20a329)** : sans position, « Position inconnue (pas de GPS) » au lieu de « Position : » vide. En ligne : v22. Déployer par la CLI Supabase (fichier exact) ou un workflow GitHub avec jeton d'accès (Elaid crée le jeton) — ne pas recopier 27 Ko à la main.
+- **Fiche Play Store** : captures remises dans l'ordre 1→5 (enregistré, pas envoyé).
+- **SHA-1 de la clé de signature Play** : 6E:B4:9F:F2:71:81:31:4F:CB:F2:B2:7E:D9:D0:CD:80:7F:17:AA:4A → à ajouter dans Firebase (motoroute-9f566) et dans les restrictions de la clé Google Cloud avant la sortie (Elaid a dit « laisse tomber » ce soir).
+- **Protection mots de passe divulgués (Supabase)** : impossible, offre Pro seulement (projet en offre gratuite).
+- **Suite** : 2 testeurs de plus ; essai inclinaison sur la moto (test-122 contient test-120) ; puis, avec le « oui » d'Elaid, créer la version test fermé (AAB test-122 ou suivante).
+
+**Point précédent : 06/12, 9 h 30 — Play Console : configuration FINIE (11/11) ; test-121 (corrections talkie) lancée.**
 - **Fait le 06/12** : vidéo talkie (54 s, 2 téléphones, sous-titres anglais, prénom flouté) https://youtu.be/jrBlmaExSs8 (non répertoriée ; fichiers `Documents\MotoRoute-video-talkie\`). Play Console : **Autorisations des services de premier plan** enregistrées (Lecture multimédia → youtu.be/DF_-LlTF6T0 ; Entrée audio en arrière-plan → talkie) ; catégorie **Auto et véhicules** ; e-mail de contact motoroute.club@gmail.com publié ; **fiche Play Store fr-FR** (textes rédigés le 06/12, icône, bannière, 5 captures de `play-store/`, captures signalées « IA » à cause des fonds d'écran générés).
 - **« Envoyer l'appli pour examen » reste grisé** : il faut maintenant le **test fermé** (pays, ≥ 12 testeurs pendant 14 jours, version). Choix d'Elaid à faire : liste des testeurs, version (test-121 contient aussi l'inclinaison de test-120 → essai moto d'abord).
 - **test-121 (06/12)** — corrections du talkie vues pendant le tournage :
@@ -10,7 +19,7 @@
   2. `startTalk()` : si l'explication n'est pas encore acceptée, on l'affiche et on s'arrête **sans `claim()`** (avant, les autres voyaient « X is talking » pendant que la fenêtre était ouverte) ; l'appui suivant parle. Une seule fenêtre à la fois (double appui).
   3. Notification : `start({channel, label, lang})` → titre « Walkie-talkie — channel <nom du canal> » dans la langue de l'appli (avant : identifiant `g:uuid`, en français).
   À vérifier sur les 2 téléphones (désinstaller puis installer l'APK, ou effacer `mr_mic_intro`) : ordre des fenêtres, pas de « is talking » chez l'autre pendant l'explication, titre de la notification.
-- Ordre des captures de la fiche à remettre 1 → 5 (actuellement 3, 1, 2…).
+- Ordre des captures de la fiche : remis 1 → 5 le 06/12 au soir.
 
 **Point précédent : 05/12, 20 h 15 — Sécurité des données FINIE ; vidéo du talkie en préparation (≈ 90 % du parcours Play Console).**
 - **Sécurité des données : ENREGISTRÉE** (16 types remplis selon `play-store/securite-des-donnees.md`, aperçu vérifié conforme). Reste dans Contenu de l'appli : **Autorisations des services de premier plan** seulement.
